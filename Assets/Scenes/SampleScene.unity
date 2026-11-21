@@ -1467,7 +1467,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -7443756053782179069, guid: 64e90332ae409497584b076c05af288f, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2960,7 +2960,15 @@ MonoBehaviour:
   feedbackText: {fileID: 86836899}
   userId: 6966374723
   targetPlaylistName: gra
+  availablePlaylists:
+  - UsRap
+  - Pop
+  - Rock
+  - PolskiRap
+  autoLoadAllUserPlaylistsFromDeezer: 1
   loadingText: {fileID: 0}
+  appTitle: PONUTCE
+  centralControlsOffsetY: 108
   albumCover: {fileID: 2098188935}
   songTitleDisplay: {fileID: 749310284}
   scoreText: {fileID: 1318305699}
@@ -2981,6 +2989,9 @@ MonoBehaviour:
   itemHeight: 36
   scrollSensitivity: 7
   styleSceneControls: 1
+  enableDynamicAlbumColors: 1
+  enableLiveVisualizer: 1
+  accentPrimaryColor: {r: 0.49, g: 0.36, b: 1, a: 1}
   maxHistoryItems: 3
   jukeboxOffset: {x: 1, y: -22}
   jukeboxScale: 1.66
