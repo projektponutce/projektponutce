@@ -423,7 +423,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 26, y: -381}
+  m_AnchoredPosition: {x: 26, y: -430}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &86836899
@@ -2967,6 +2967,8 @@ MonoBehaviour:
   - PolskiRap
   autoLoadAllUserPlaylistsFromDeezer: 1
   loadingText: {fileID: 0}
+  playlistMenuScale: 1.5
+  playlistMenuOffset: {x: 0, y: 0}
   appTitle: PONUTCE
   centralControlsOffsetY: 108
   albumCover: {fileID: 2098188935}

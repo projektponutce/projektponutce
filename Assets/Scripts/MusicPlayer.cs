@@ -83,6 +83,11 @@ public class MusicPlayer : MonoBehaviour
     public bool autoLoadAllUserPlaylistsFromDeezer = true;
     public TMP_Text loadingText;
 
+    [Header("Menu Wyboru Playlisty")]
+    [Range(0.5f, 2.5f)]
+    public float playlistMenuScale = 1.0f;
+    public Vector2 playlistMenuOffset = Vector2.zero;
+
     [Header("Nagłówek Aplikacji")]
     public string appTitle = "PONUTCE";
 
@@ -401,8 +406,23 @@ public class MusicPlayer : MonoBehaviour
             coverMysteryQuestionText.rectTransform.localScale = new Vector3(pulse, pulse, 1f);
         }
 
+        ApplyPlaylistMenuTransform();
         UpdateDynamicAmbientColors();
         UpdateLiveVisualizerAndPlayButton();
+    }
+
+    private void OnValidate()
+    {
+        ApplyPlaylistMenuTransform();
+    }
+
+    private void ApplyPlaylistMenuTransform()
+    {
+        if (playlistMenuRootRt == null) return;
+
+        float safeScale = Mathf.Clamp(playlistMenuScale, 0.3f, 4.0f);
+        playlistMenuRootRt.localScale = new Vector3(safeScale, safeScale, 1f);
+        playlistMenuRootRt.anchoredPosition = new Vector2(44f, -68f) + playlistMenuOffset;
     }
 
     // =========================================================================
@@ -574,8 +594,8 @@ public class MusicPlayer : MonoBehaviour
         playlistMenuRootRt.anchorMin = new Vector2(0f, 1f);
         playlistMenuRootRt.anchorMax = new Vector2(0f, 1f);
         playlistMenuRootRt.pivot = new Vector2(0f, 1f);
-        playlistMenuRootRt.anchoredPosition = new Vector2(44f, -72f);
-        playlistMenuRootRt.sizeDelta = new Vector2(272f, 56f);
+        playlistMenuRootRt.sizeDelta = new Vector2(348f, 74f);
+        ApplyPlaylistMenuTransform();
 
         GameObject btnObj = new GameObject("PlaylistTriggerButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
         btnObj.transform.SetParent(playlistMenuRootRt, false);
@@ -585,7 +605,7 @@ public class MusicPlayer : MonoBehaviour
         btnRt.anchorMax = new Vector2(1f, 1f);
         btnRt.pivot = new Vector2(0.5f, 1f);
         btnRt.anchoredPosition = Vector2.zero;
-        btnRt.sizeDelta = new Vector2(0f, 56f);
+        btnRt.sizeDelta = new Vector2(0f, 74f);
 
         ApplyGlassSurface(btnObj, colSurfaceDark, new Color(1f, 1f, 1f, 0.14f), false);
 
@@ -599,15 +619,15 @@ public class MusicPlayer : MonoBehaviour
         triggerBtn.colors = cb;
         triggerBtn.onClick.AddListener(TogglePlaylistDropdown);
 
-        // Kontener okładki playlisty (36x36)
+        // Kontener okładki playlisty (48x48)
         GameObject badgeObj = new GameObject("PlaylistBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         badgeObj.transform.SetParent(btnObj.transform, false);
         RectTransform badgeRt = badgeObj.GetComponent<RectTransform>();
         badgeRt.anchorMin = new Vector2(0f, 0.5f);
         badgeRt.anchorMax = new Vector2(0f, 0.5f);
         badgeRt.pivot = new Vector2(0f, 0.5f);
-        badgeRt.anchoredPosition = new Vector2(11f, 0f);
-        badgeRt.sizeDelta = new Vector2(36f, 36f);
+        badgeRt.anchoredPosition = new Vector2(14f, 0f);
+        badgeRt.sizeDelta = new Vector2(48f, 48f);
 
         playlistButtonBadgeImg = badgeObj.GetComponent<Image>();
         playlistButtonBadgeImg.sprite = roundedSmallFillSprite;
@@ -639,7 +659,7 @@ public class MusicPlayer : MonoBehaviour
         playlistButtonBadgeTmp = badgeTxtObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) playlistButtonBadgeTmp.font = runtimeCrispFont;
         playlistButtonBadgeTmp.text = "♪";
-        playlistButtonBadgeTmp.fontSize = 16f;
+        playlistButtonBadgeTmp.fontSize = 22f;
         playlistButtonBadgeTmp.fontStyle = FontStyles.Bold;
         playlistButtonBadgeTmp.color = Color.white;
         playlistButtonBadgeTmp.alignment = TextAlignmentOptions.Center;
@@ -651,12 +671,12 @@ public class MusicPlayer : MonoBehaviour
         RectTransform lblRt = labelObj.GetComponent<RectTransform>();
         lblRt.anchorMin = Vector2.zero;
         lblRt.anchorMax = Vector2.one;
-        lblRt.offsetMin = new Vector2(58f, 4f);
-        lblRt.offsetMax = new Vector2(-34f, -4f);
+        lblRt.offsetMin = new Vector2(76f, 6f);
+        lblRt.offsetMax = new Vector2(-42f, -6f);
 
         playlistButtonLabelTmp = labelObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) playlistButtonLabelTmp.font = runtimeCrispFont;
-        playlistButtonLabelTmp.fontSize = 14.5f;
+        playlistButtonLabelTmp.fontSize = 18.5f;
         playlistButtonLabelTmp.color = colTextPrimary;
         playlistButtonLabelTmp.alignment = TextAlignmentOptions.MidlineLeft;
         playlistButtonLabelTmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -671,8 +691,8 @@ public class MusicPlayer : MonoBehaviour
         playlistButtonChevronRt.anchorMin = new Vector2(1f, 0.5f);
         playlistButtonChevronRt.anchorMax = new Vector2(1f, 0.5f);
         playlistButtonChevronRt.pivot = new Vector2(0.5f, 0.5f);
-        playlistButtonChevronRt.anchoredPosition = new Vector2(-20f, 0f);
-        playlistButtonChevronRt.sizeDelta = new Vector2(14f, 14f);
+        playlistButtonChevronRt.anchoredPosition = new Vector2(-24f, 0f);
+        playlistButtonChevronRt.sizeDelta = new Vector2(18f, 18f);
 
         Image chevImg = chevObj.GetComponent<Image>();
         chevImg.sprite = chevronDownSprite;
@@ -686,8 +706,8 @@ public class MusicPlayer : MonoBehaviour
         playlistDropdownPanelRt.anchorMin = new Vector2(0f, 1f);
         playlistDropdownPanelRt.anchorMax = new Vector2(1f, 1f);
         playlistDropdownPanelRt.pivot = new Vector2(0.5f, 1f);
-        playlistDropdownPanelRt.anchoredPosition = new Vector2(0f, -64f);
-        playlistDropdownPanelRt.sizeDelta = new Vector2(0f, 224f);
+        playlistDropdownPanelRt.anchoredPosition = new Vector2(0f, -82f);
+        playlistDropdownPanelRt.sizeDelta = new Vector2(0f, 320f);
 
         ApplyGlassSurface(playlistDropdownPanel, new Color(0.085f, 0.098f, 0.145f, 0.99f), new Color(1f, 1f, 1f, 0.16f), false);
 
@@ -695,7 +715,7 @@ public class MusicPlayer : MonoBehaviour
         playlistDropdownScrollRect.horizontal = false;
         playlistDropdownScrollRect.vertical = true;
         playlistDropdownScrollRect.movementType = ScrollRect.MovementType.Clamped;
-        playlistDropdownScrollRect.scrollSensitivity = 14f;
+        playlistDropdownScrollRect.scrollSensitivity = 16f;
         playlistDropdownScrollRect.inertia = true;
 
         GameObject viewportObj = new GameObject("Viewport", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(RectMask2D));
@@ -703,8 +723,8 @@ public class MusicPlayer : MonoBehaviour
         RectTransform vpRt = viewportObj.GetComponent<RectTransform>();
         vpRt.anchorMin = Vector2.zero;
         vpRt.anchorMax = Vector2.one;
-        vpRt.offsetMin = new Vector2(6f, 6f);
-        vpRt.offsetMax = new Vector2(-12f, -6f);
+        vpRt.offsetMin = new Vector2(8f, 8f);
+        vpRt.offsetMax = new Vector2(-14f, -8f);
         viewportObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f);
 
         GameObject sbObj = new GameObject("Scrollbar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Scrollbar));
@@ -713,8 +733,8 @@ public class MusicPlayer : MonoBehaviour
         sbRt.anchorMin = new Vector2(1f, 0f);
         sbRt.anchorMax = new Vector2(1f, 1f);
         sbRt.pivot = new Vector2(1f, 1f);
-        sbRt.offsetMin = new Vector2(-8f, 7f);
-        sbRt.offsetMax = new Vector2(-4f, -7f);
+        sbRt.offsetMin = new Vector2(-10f, 8f);
+        sbRt.offsetMax = new Vector2(-5f, -8f);
 
         Image sbBg = sbObj.GetComponent<Image>();
         sbBg.sprite = pillFillSprite;
@@ -751,7 +771,7 @@ public class MusicPlayer : MonoBehaviour
 
         VerticalLayoutGroup vlg = contentObj.GetComponent<VerticalLayoutGroup>();
         vlg.padding = new RectOffset(0, 0, 0, 0);
-        vlg.spacing = 4f;
+        vlg.spacing = 6f;
         vlg.childControlWidth = true;
         vlg.childControlHeight = true;
         vlg.childForceExpandWidth = true;
@@ -773,7 +793,7 @@ public class MusicPlayer : MonoBehaviour
     {
         if (playlistButtonLabelTmp != null)
         {
-            playlistButtonLabelTmp.text = $"<size=72%><color=#7D8599>PLAYLISTA</color></size>\n<b>{targetPlaylistName}</b>";
+            playlistButtonLabelTmp.text = $"<size=70%><color=#7D8599>PLAYLISTA</color></size>\n<b>{targetPlaylistName}</b>";
         }
 
         Texture2D selectedCoverTex = GetCachedPlaylistCover(targetPlaylistName);
@@ -799,7 +819,7 @@ public class MusicPlayer : MonoBehaviour
             Destroy(playlistDropdownContentRt.GetChild(i).gameObject);
         }
 
-        float rowHeight = 50f;
+        float rowHeight = 62f;
         int renderedCount = 0;
 
         for (int i = 0; i < availablePlaylists.Count; i++)
@@ -846,8 +866,8 @@ public class MusicPlayer : MonoBehaviour
                 mcRt.anchorMin = new Vector2(0f, 0.5f);
                 mcRt.anchorMax = new Vector2(0f, 0.5f);
                 mcRt.pivot = new Vector2(0f, 0.5f);
-                mcRt.anchoredPosition = new Vector2(9f, 0f);
-                mcRt.sizeDelta = new Vector2(34f, 34f);
+                mcRt.anchoredPosition = new Vector2(11f, 0f);
+                mcRt.sizeDelta = new Vector2(44f, 44f);
 
                 RawImage mcRaw = miniCoverObj.GetComponent<RawImage>();
                 mcRaw.texture = rowCoverTex;
@@ -862,8 +882,8 @@ public class MusicPlayer : MonoBehaviour
                 mbRt.anchorMin = new Vector2(0f, 0.5f);
                 mbRt.anchorMax = new Vector2(0f, 0.5f);
                 mbRt.pivot = new Vector2(0f, 0.5f);
-                mbRt.anchoredPosition = new Vector2(9f, 0f);
-                mbRt.sizeDelta = new Vector2(34f, 34f);
+                mbRt.anchoredPosition = new Vector2(11f, 0f);
+                mbRt.sizeDelta = new Vector2(44f, 44f);
 
                 Image mbImg = miniBadgeObj.GetComponent<Image>();
                 mbImg.sprite = roundedSmallFillSprite;
@@ -877,8 +897,8 @@ public class MusicPlayer : MonoBehaviour
             RectTransform tRt = txtObj.GetComponent<RectTransform>();
             tRt.anchorMin = Vector2.zero;
             tRt.anchorMax = Vector2.one;
-            tRt.offsetMin = new Vector2(52f, 3f);
-            tRt.offsetMax = new Vector2(-28f, -3f);
+            tRt.offsetMin = new Vector2(66f, 4f);
+            tRt.offsetMax = new Vector2(-32f, -4f);
 
             string subtitle = "od Ponutce";
             if (cachedUserPlaylists.TryGetValue(plName.Trim(), out DeezerPlaylistInfo plInfo))
@@ -890,7 +910,7 @@ public class MusicPlayer : MonoBehaviour
             TextMeshProUGUI optTmp = txtObj.GetComponent<TextMeshProUGUI>();
             if (runtimeCrispFont != null) optTmp.font = runtimeCrispFont;
             optTmp.text = $"<b>{plName}</b>\n<size=76%><color=#8E96AA>{subtitle}</color></size>";
-            optTmp.fontSize = 13.5f;
+            optTmp.fontSize = 16.5f;
             optTmp.color = colTextPrimary;
             optTmp.alignment = TextAlignmentOptions.MidlineLeft;
             optTmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -907,8 +927,8 @@ public class MusicPlayer : MonoBehaviour
                 cRt.anchorMin = new Vector2(1f, 0.5f);
                 cRt.anchorMax = new Vector2(1f, 0.5f);
                 cRt.pivot = new Vector2(1f, 0.5f);
-                cRt.anchoredPosition = new Vector2(-12f, 0f);
-                cRt.sizeDelta = new Vector2(8f, 8f);
+                cRt.anchoredPosition = new Vector2(-14f, 0f);
+                cRt.sizeDelta = new Vector2(10f, 10f);
 
                 Image dotImg = checkObj.GetComponent<Image>();
                 dotImg.sprite = circleFillSprite;
@@ -919,8 +939,8 @@ public class MusicPlayer : MonoBehaviour
 
         if (playlistDropdownPanelRt != null)
         {
-            int visibleRows = Mathf.Clamp(renderedCount, 1, 5);
-            float panelH = visibleRows * rowHeight + Mathf.Max(0, visibleRows - 1) * 4f + 12f;
+            int visibleRows = Mathf.Clamp(renderedCount, 1, 6);
+            float panelH = visibleRows * rowHeight + Mathf.Max(0, visibleRows - 1) * 6f + 16f;
             playlistDropdownPanelRt.sizeDelta = new Vector2(0f, panelH);
         }
 
@@ -2717,20 +2737,24 @@ public class MusicPlayer : MonoBehaviour
         if (feedbackText == null) return;
 
         RectTransform txtRt = feedbackText.rectTransform;
+        Transform targetParent = guessTableRootRt != null ? guessTableRootRt.parent : txtRt.parent;
+
+        // Odstęp poniżej tabeli 5 prób (zwiększ liczbę np. do 85f lub 100f, aby przesunąć jeszcze niżej)
+        float extraBottomMargin = 76f;
 
         if (guessTableRootRt != null)
         {
             float tableBottomY = guessTableRootRt.anchoredPosition.y - guessTableRootRt.sizeDelta.y;
-            feedbackStartPos = new Vector2(guessTableRootRt.anchoredPosition.x, tableBottomY - 36f);
+            feedbackStartPos = new Vector2(guessTableRootRt.anchoredPosition.x, tableBottomY - extraBottomMargin);
         }
         else
         {
-            feedbackStartPos = new Vector2(0f, txtRt.anchoredPosition.y + centralControlsOffsetY);
+            feedbackStartPos = new Vector2(0f, txtRt.anchoredPosition.y + centralControlsOffsetY - 40f);
         }
 
         GameObject bannerObj = new GameObject("FeedbackBannerCard", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
-        bannerObj.transform.SetParent(txtRt.parent, false);
-        bannerObj.transform.SetSiblingIndex(txtRt.GetSiblingIndex());
+        bannerObj.transform.SetParent(targetParent, false);
+        bannerObj.transform.SetAsLastSibling();
 
         feedbackBannerRt = bannerObj.GetComponent<RectTransform>();
         feedbackBannerRt.anchorMin = new Vector2(0.5f, 0.5f);
@@ -2765,6 +2789,9 @@ public class MusicPlayer : MonoBehaviour
         if (feedbackText.fontSize > 24f) feedbackText.fontSize = 19.5f;
         feedbackText.alpha = 1f;
         SharpenSingleTMP(feedbackText);
+
+        // Upewnij się, że lista podpowiedzi z pola tekstowego zawsze rysuje się nad banerem
+        BringGuessInputAboveTable();
     }
 
     private void UpdateDynamicAmbientColors()
