@@ -615,13 +615,13 @@ public class MusicPlayer : MonoBehaviour
         }
         else if (lockedByNormalPlay)
         {
-            reverseToggleTmp.text = "↺ OD TYŁU (ZABLOK.)";
+            reverseToggleTmp.text = "OD TYŁU (ZABLOK.)";
             reverseToggleTmp.color = new Color(0.42f, 0.45f, 0.54f, 0.75f);
             if (bg != null) bg.color = new Color(0.06f, 0.07f, 0.10f, 0.75f);
         }
         else
         {
-            reverseToggleTmp.text = $"↺ OD TYŁU (+{bonusPercent}%)";
+            reverseToggleTmp.text = $"OD TYŁU (+{bonusPercent}%)";
             reverseToggleTmp.color = colTextSecondary;
             if (bg != null) bg.color = colSurfaceDark;
         }
