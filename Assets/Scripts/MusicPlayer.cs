@@ -83,6 +83,11 @@ public class MusicPlayer : MonoBehaviour
     public bool autoLoadAllUserPlaylistsFromDeezer = true;
     public TMP_Text loadingText;
 
+    [Header("Tryb Od Tyłu (Więcej Punktów)")]
+    public bool reverseModeEnabled = false;
+    [Range(1.1f, 3.0f)]
+    public float reversePointsMultiplier = 1.5f;
+
     [Header("Menu Wyboru Playlisty")]
     [Range(0.5f, 2.5f)]
     public float playlistMenuScale = 1.0f;
@@ -151,6 +156,12 @@ public class MusicPlayer : MonoBehaviour
     private readonly Color colBorderSubtle = new Color(1.00f, 1.00f, 1.00f, 0.10f);
     private readonly Color colTextPrimary = new Color(0.95f, 0.96f, 0.98f, 1.00f);
     private readonly Color colTextSecondary = new Color(0.56f, 0.60f, 0.69f, 1.00f);
+
+    // Klipy audio (normalny oraz odwrócony)
+    private AudioClip forwardClip;
+    private AudioClip reversedClip;
+    private Button reverseToggleBtn;
+    private TMP_Text reverseToggleTmp;
 
     // Proceduralne sprite'y generowane wyłącznie w skrypcie
     private Sprite roundedCardFillSprite;
@@ -246,6 +257,7 @@ public class MusicPlayer : MonoBehaviour
     private bool lost = false;
     private bool isLoaded = false;
     private bool artistGuessedInThisRound = false;
+    private bool playedForwardInThisRound = false;
 
     private int currentScore = 0;
     private int currentStreak = 0;
@@ -394,6 +406,7 @@ public class MusicPlayer : MonoBehaviour
         CreateJukeboxHistoryUI();
         ApplyCrispFontToAllSceneTexts();
         UpdateGuessButtonLabel();
+        UpdateReverseButtonUI();
 
         StartCoroutine(FetchSpecificPlaylistAndPickSong(userId, targetPlaylistName));
     }
@@ -414,6 +427,7 @@ public class MusicPlayer : MonoBehaviour
     private void OnValidate()
     {
         ApplyPlaylistMenuTransform();
+        UpdateReverseButtonUI();
     }
 
     private void ApplyPlaylistMenuTransform()
@@ -423,6 +437,194 @@ public class MusicPlayer : MonoBehaviour
         float safeScale = Mathf.Clamp(playlistMenuScale, 0.3f, 4.0f);
         playlistMenuRootRt.localScale = new Vector3(safeScale, safeScale, 1f);
         playlistMenuRootRt.anchoredPosition = new Vector2(44f, -68f) + playlistMenuOffset;
+    }
+
+    // =========================================================================
+    // TRYB OD TYŁU (REVERSE AUDIO + MNOŻNIK PUNKTÓW)
+    // =========================================================================
+
+    private AudioClip CreateReversedAudioClip(AudioClip source)
+    {
+        if (source == null || source.samples <= 0) return null;
+
+        int channels = Mathf.Max(1, source.channels);
+        int sampleCount = source.samples;
+        float[] samples = new float[sampleCount * channels];
+        source.GetData(samples, 0);
+
+        float[] reversedSamples = new float[samples.Length];
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            int dstFrame = sampleCount - 1 - i;
+            for (int ch = 0; ch < channels; ch++)
+            {
+                reversedSamples[dstFrame * channels + ch] = samples[i * channels + ch];
+            }
+        }
+
+        AudioClip revClip = AudioClip.Create(
+            source.name + "_Reversed",
+            sampleCount,
+            channels,
+            source.frequency,
+            false
+        );
+        revClip.SetData(reversedSamples, 0);
+        return revClip;
+    }
+
+    private void ApplyClipForCurrentState(bool forceForward = false)
+    {
+        if (audioSource == null) return;
+
+        bool useReverse = !forceForward && reverseModeEnabled && !won && !lost;
+        if (useReverse && reversedClip != null)
+        {
+            audioSource.clip = reversedClip;
+        }
+        else if (forwardClip != null)
+        {
+            audioSource.clip = forwardClip;
+        }
+    }
+
+    private void ClearLoadedClips()
+    {
+        if (audioSource != null)
+        {
+            audioSource.Stop();
+            audioSource.clip = null;
+        }
+
+        if (forwardClip != null)
+        {
+            Destroy(forwardClip);
+            forwardClip = null;
+        }
+
+        if (reversedClip != null)
+        {
+            Destroy(reversedClip);
+            reversedClip = null;
+        }
+    }
+
+    public void ToggleReverseMode()
+    {
+        if (won || lost) return;
+
+        if (!reverseModeEnabled && playedForwardInThisRound)
+        {
+            ShowFeedback("Słuchałeś już normalnie — tryb od tyłu zablokowany", wrongColor, false);
+            UpdateReverseButtonUI();
+            return;
+        }
+
+        reverseModeEnabled = !reverseModeEnabled;
+
+        if (playRoutine != null)
+        {
+            StopCoroutine(playRoutine);
+            playRoutine = null;
+        }
+        if (audioSource != null)
+        {
+            audioSource.Stop();
+        }
+
+        ApplyClipForCurrentState();
+        UpdateProgress(0f);
+        UpdateReverseButtonUI();
+
+        ShowFeedback(
+            reverseModeEnabled
+                ? $"Tryb OD TYŁU włączony (x{reversePointsMultiplier:0.#} pkt)"
+                : "Tryb normalny włączony",
+            reverseModeEnabled ? new Color(0.62f, 0.56f, 1.00f) : colTextSecondary,
+            false
+        );
+    }
+
+    private void BuildReverseModeButton(Canvas rootCanvas)
+    {
+        if (rootCanvas == null || reverseToggleBtn != null) return;
+
+        GameObject btnObj = new GameObject("ReverseModeButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        btnObj.transform.SetParent(rootCanvas.transform, false);
+
+        RectTransform rt = btnObj.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+
+        Vector2 basePos = proceduralPlayBtnRt != null
+            ? proceduralPlayBtnRt.anchoredPosition + new Vector2(165f, 0f)
+            : new Vector2(165f, 80f + centralControlsOffsetY);
+
+        rt.anchoredPosition = basePos;
+        rt.sizeDelta = new Vector2(164f, 44f);
+
+        ApplyGlassSurface(btnObj, colSurfaceDark, colBorderSubtle, true);
+
+        GameObject txtObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        txtObj.transform.SetParent(btnObj.transform, false);
+        RectTransform tRt = txtObj.GetComponent<RectTransform>();
+        tRt.anchorMin = Vector2.zero;
+        tRt.anchorMax = Vector2.one;
+        tRt.offsetMin = new Vector2(10f, 2f);
+        tRt.offsetMax = new Vector2(-10f, -2f);
+
+        reverseToggleTmp = txtObj.GetComponent<TextMeshProUGUI>();
+        if (runtimeCrispFont != null) reverseToggleTmp.font = runtimeCrispFont;
+        reverseToggleTmp.fontSize = 13f;
+        reverseToggleTmp.fontStyle = FontStyles.Bold;
+        reverseToggleTmp.alignment = TextAlignmentOptions.Center;
+        reverseToggleTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        reverseToggleTmp.raycastTarget = false;
+        SharpenSingleTMP(reverseToggleTmp);
+
+        reverseToggleBtn = btnObj.GetComponent<Button>();
+        ColorBlock cb = reverseToggleBtn.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1.20f, 1.22f, 1.32f, 1f);
+        cb.pressedColor = new Color(0.86f, 0.88f, 0.94f, 1f);
+        cb.selectedColor = Color.white;
+        cb.fadeDuration = 0.08f;
+        reverseToggleBtn.colors = cb;
+        reverseToggleBtn.onClick.AddListener(ToggleReverseMode);
+
+        UpdateReverseButtonUI();
+    }
+
+    private void UpdateReverseButtonUI()
+    {
+        if (reverseToggleTmp == null || reverseToggleBtn == null) return;
+
+        Image bg = reverseToggleBtn.GetComponent<Image>();
+        int bonusPercent = Mathf.RoundToInt((reversePointsMultiplier - 1f) * 100f);
+        bool lockedByNormalPlay = !reverseModeEnabled && playedForwardInThisRound && !won && !lost;
+
+        reverseToggleBtn.interactable = !won && !lost && !lockedByNormalPlay;
+
+        if (reverseModeEnabled)
+        {
+            reverseToggleTmp.text = $"↺ OD TYŁU (x{reversePointsMultiplier:0.#})";
+            reverseToggleTmp.color = Color.white;
+            if (bg != null) bg.color = new Color(accentPrimaryColor.r * 0.55f, accentPrimaryColor.g * 0.45f, accentPrimaryColor.b * 0.95f, 0.95f);
+        }
+        else if (lockedByNormalPlay)
+        {
+            reverseToggleTmp.text = "↺ OD TYŁU (ZABLOK.)";
+            reverseToggleTmp.color = new Color(0.42f, 0.45f, 0.54f, 0.75f);
+            if (bg != null) bg.color = new Color(0.06f, 0.07f, 0.10f, 0.75f);
+        }
+        else
+        {
+            reverseToggleTmp.text = $"↺ OD TYŁU (+{bonusPercent}%)";
+            reverseToggleTmp.color = colTextSecondary;
+            if (bg != null) bg.color = colSurfaceDark;
+        }
     }
 
     // =========================================================================
@@ -619,7 +821,6 @@ public class MusicPlayer : MonoBehaviour
         triggerBtn.colors = cb;
         triggerBtn.onClick.AddListener(TogglePlaylistDropdown);
 
-        // Kontener okładki playlisty (48x48)
         GameObject badgeObj = new GameObject("PlaylistBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         badgeObj.transform.SetParent(btnObj.transform, false);
         RectTransform badgeRt = badgeObj.GetComponent<RectTransform>();
@@ -1071,12 +1272,13 @@ public class MusicPlayer : MonoBehaviour
         if (playRoutine != null) { StopCoroutine(playRoutine); playRoutine = null; }
         if (loadTrackRoutine != null) { StopCoroutine(loadTrackRoutine); loadTrackRoutine = null; }
         if (coverRoutine != null) { StopCoroutine(coverRoutine); coverRoutine = null; }
-        if (audioSource != null) { audioSource.Stop(); audioSource.clip = null; }
+        ClearLoadedClips();
 
         won = false;
         lost = false;
         isLoaded = false;
         artistGuessedInThisRound = false;
+        playedForwardInThisRound = false;
         timeIndex = 0;
 
         cachedValidTracks.Clear();
@@ -1100,6 +1302,7 @@ public class MusicPlayer : MonoBehaviour
 
         UpdateInputPlaceholderText();
         UpdateGuessButtonLabel();
+        UpdateReverseButtonUI();
         SetupBars();
         UpdateProgress(0f);
 
@@ -1518,7 +1721,7 @@ public class MusicPlayer : MonoBehaviour
                 runtimeCrispFont = TMP_FontAsset.CreateFontAsset(osFont, 64, 6, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic);
                 if (runtimeCrispFont != null && runtimeCrispFont.material != null)
                 {
-                    runtimeCrispFont.TryAddCharacters("AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻaąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż0123456789!@#$%^&*()-_=+[]{};:'\",.<>/?♪—•→✓✕");
+                    runtimeCrispFont.TryAddCharacters("AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻaąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż0123456789!@#$%^&*()-_=+[]{};:'\",.<>/?♪—•→✓✕↺");
                 }
             }
         }
@@ -2009,6 +2212,7 @@ public class MusicPlayer : MonoBehaviour
 
         BuildPerfectProgressBar();
         BuildProceduralPlayButtonAndVisualizer(rootCanvas, playButtonCanvasPos, barCanvasPos);
+        BuildReverseModeButton(rootCanvas);
         BuildTopHeaderWithHorizontalStats(rootCanvas);
         BuildPlaylistSelectorMenu(rootCanvas);
         BuildGuessHistoryTable(rootCanvas, barCanvasPos);
@@ -2230,7 +2434,7 @@ public class MusicPlayer : MonoBehaviour
 
         float rowHeight = 35f;
         float rowSpacing = 5f;
-        int totalRows = playTimes.Length; // 5 prób
+        int totalRows = playTimes.Length;
         float totalHeight = totalRows * rowHeight + (totalRows - 1) * rowSpacing;
 
         GameObject tableObj = new GameObject("GuessHistoryTable", typeof(RectTransform), typeof(VerticalLayoutGroup));
@@ -2266,7 +2470,6 @@ public class MusicPlayer : MonoBehaviour
             rowBg.raycastTarget = false;
             Image rowBorder = ApplyGlassSurface(rowObj, new Color(0.07f, 0.08f, 0.12f, 0.68f), new Color(1f, 1f, 1f, 0.07f), false);
 
-            // Numer próby (#1 - #5)
             GameObject idxObj = new GameObject("AttemptNumber", typeof(RectTransform), typeof(TextMeshProUGUI));
             idxObj.transform.SetParent(rowObj.transform, false);
             RectTransform idxRt = idxObj.GetComponent<RectTransform>();
@@ -2286,7 +2489,6 @@ public class MusicPlayer : MonoBehaviour
             idxTmp.raycastTarget = false;
             SharpenSingleTMP(idxTmp);
 
-            // Treść próby (Wykonawca - Tytuł / Pominięto)
             GameObject guessTxtObj = new GameObject("GuessText", typeof(RectTransform), typeof(TextMeshProUGUI));
             guessTxtObj.transform.SetParent(rowObj.transform, false);
             RectTransform gRt = guessTxtObj.GetComponent<RectTransform>();
@@ -2307,7 +2509,6 @@ public class MusicPlayer : MonoBehaviour
             guessTmp.raycastTarget = false;
             SharpenSingleTMP(guessTmp);
 
-            // Etykieta czasu etapu po prawej (0,1s .. 10s)
             GameObject stageObj = new GameObject("StageTimeTag", typeof(RectTransform), typeof(TextMeshProUGUI));
             stageObj.transform.SetParent(rowObj.transform, false);
             RectTransform sRt = stageObj.GetComponent<RectTransform>();
@@ -2431,7 +2632,7 @@ public class MusicPlayer : MonoBehaviour
     }
 
     // =========================================================================
-    // NAGŁÓWEK "PONUTCE" + POZIOME LICZNIKI (ODERWANE OD GÓRNEJ KRAWĘDZI)
+    // NAGŁÓWEK "PONUTCE" + POZIOME LICZNIKI
     // =========================================================================
 
     private void BuildTopHeaderWithHorizontalStats(Canvas rootCanvas)
@@ -2739,7 +2940,6 @@ public class MusicPlayer : MonoBehaviour
         RectTransform txtRt = feedbackText.rectTransform;
         Transform targetParent = guessTableRootRt != null ? guessTableRootRt.parent : txtRt.parent;
 
-        // Odstęp poniżej tabeli 5 prób (zwiększ liczbę np. do 85f lub 100f, aby przesunąć jeszcze niżej)
         float extraBottomMargin = 76f;
 
         if (guessTableRootRt != null)
@@ -2790,7 +2990,6 @@ public class MusicPlayer : MonoBehaviour
         feedbackText.alpha = 1f;
         SharpenSingleTMP(feedbackText);
 
-        // Upewnij się, że lista podpowiedzi z pola tekstowego zawsze rysuje się nad banerem
         BringGuessInputAboveTable();
     }
 
@@ -3757,9 +3956,11 @@ public class MusicPlayer : MonoBehaviour
         HideSuggestions();
         isLoaded = false;
         artistGuessedInThisRound = false;
+        playedForwardInThisRound = false;
         targetAmbientColor = accentPrimaryColor;
         UpdateInputPlaceholderText();
         UpdateGuessButtonLabel();
+        UpdateReverseButtonUI();
 
         UpdateCoverMysteryState();
 
@@ -3866,7 +4067,10 @@ public class MusicPlayer : MonoBehaviour
                     AudioClip clip = DownloadHandlerAudioClip.GetContent(localClipReq);
                     if (clip != null && clip.length > 0.5f)
                     {
-                        audioSource.clip = clip;
+                        ClearLoadedClips();
+                        forwardClip = clip;
+                        reversedClip = CreateReversedAudioClip(clip);
+                        ApplyClipForCurrentState();
                         isLoaded = true;
 
                         if (!string.IsNullOrEmpty(coverUrlToUse))
@@ -4090,6 +4294,8 @@ public class MusicPlayer : MonoBehaviour
             currentScore = 0;
             UpdateScoreUI();
             UpdateGuessButtonLabel();
+            UpdateReverseButtonUI();
+            ApplyClipForCurrentState(forceForward: true);
 
             ShowFeedback("Koniec szans — utwór odsłonięty", wrongColor, false);
             ShakeBackground();
@@ -4149,7 +4355,8 @@ public class MusicPlayer : MonoBehaviour
             else basePoints = 200;
 
             int streakBonus = currentStreak * 100;
-            int pointsEarned = basePoints + streakBonus;
+            float modeMult = reverseModeEnabled ? reversePointsMultiplier : 1f;
+            int pointsEarned = Mathf.RoundToInt((basePoints + streakBonus) * modeMult);
 
             currentScore += pointsEarned;
             currentStreak++;
@@ -4162,6 +4369,8 @@ public class MusicPlayer : MonoBehaviour
             }
 
             UpdateScoreUI();
+            UpdateReverseButtonUI();
+            ApplyClipForCurrentState(forceForward: true);
             ShowFeedback($"BRAWO!  +{pointsEarned} PKT", correctColor, true);
             RevealAnswerAndCover(true);
             RecordCurrentSongToHistory(true, pointsEarned);
@@ -4181,7 +4390,8 @@ public class MusicPlayer : MonoBehaviour
             if (!artistGuessedInThisRound)
             {
                 artistGuessedInThisRound = true;
-                int artistBonus = 150;
+                float modeMult = reverseModeEnabled ? reversePointsMultiplier : 1f;
+                int artistBonus = Mathf.RoundToInt(150 * modeMult);
                 currentScore += artistBonus;
 
                 if (currentScore > highScore)
@@ -4237,6 +4447,8 @@ public class MusicPlayer : MonoBehaviour
                 currentStreak = 0;
                 currentScore = 0;
                 UpdateScoreUI();
+                UpdateReverseButtonUI();
+                ApplyClipForCurrentState(forceForward: true);
 
                 ignoreInputCallback = true;
                 guessInputField.text = "";
@@ -4343,6 +4555,8 @@ public class MusicPlayer : MonoBehaviour
             return;
         }
 
+        ApplyClipForCurrentState();
+
         if (playRoutine != null)
         {
             StopCoroutine(playRoutine);
@@ -4354,6 +4568,12 @@ public class MusicPlayer : MonoBehaviour
     private IEnumerator PlayForSeconds()
     {
         if (audioSource == null || audioSource.clip == null) yield break;
+
+        if (!reverseModeEnabled)
+        {
+            playedForwardInThisRound = true;
+            UpdateReverseButtonUI();
+        }
 
         currentBarMaxDuration = MaxPlayTime;
         SetBarStageMarkersVisible(true);
@@ -4377,6 +4597,7 @@ public class MusicPlayer : MonoBehaviour
 
     private IEnumerator PlayFullSnippetOnEnd()
     {
+        ApplyClipForCurrentState(forceForward: true);
         if (audioSource == null || audioSource.clip == null) yield break;
 
         float duration = Mathf.Min(30f, audioSource.clip.length);
@@ -4631,6 +4852,7 @@ public class MusicPlayer : MonoBehaviour
         lost = false;
         isLoaded = false;
         artistGuessedInThisRound = false;
+        playedForwardInThisRound = false;
         timeIndex = 0;
 
         HideSuggestions();
@@ -4652,6 +4874,7 @@ public class MusicPlayer : MonoBehaviour
 
         UpdateInputPlaceholderText();
         UpdateGuessButtonLabel();
+        UpdateReverseButtonUI();
 
         if (playRoutine != null)
         {
@@ -4665,11 +4888,7 @@ public class MusicPlayer : MonoBehaviour
             coverRoutine = null;
         }
 
-        if (audioSource != null)
-        {
-            audioSource.Stop();
-            audioSource.clip = null;
-        }
+        ClearLoadedClips();
 
         if (feedbackCanvasGroup != null)
         {
