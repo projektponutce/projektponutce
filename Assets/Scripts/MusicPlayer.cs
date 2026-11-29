@@ -609,7 +609,7 @@ public class MusicPlayer : MonoBehaviour
 
         if (reverseModeEnabled)
         {
-            reverseToggleTmp.text = $"↺ OD TYŁU (x{reversePointsMultiplier:0.#})";
+            reverseToggleTmp.text = $"OD TYŁU (x{reversePointsMultiplier:0.#})";
             reverseToggleTmp.color = Color.white;
             if (bg != null) bg.color = new Color(accentPrimaryColor.r * 0.55f, accentPrimaryColor.g * 0.45f, accentPrimaryColor.b * 0.95f, 0.95f);
         }
