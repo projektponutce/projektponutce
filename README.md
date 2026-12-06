@@ -95,12 +95,7 @@ Projekt został rozbudowany o zaplecze webowe i społecznościowe ułatwiające 
 4. **Uruchom grę:**
    * Naciśnij przycisk **Play** w edytorze Unity lub zbuduj aplikację desktopową przez `File → Build Settings → PC, Mac & Linux Standalone`.
 
+**Lub po prostu odwiedź naszą stronę internetową, aby pobrać już gotową wyeksportowaną grę!**
 ---
 
-## 📸 Podgląd aplikacji
 
-> *Tutaj możesz dodać zrzuty ekranu z rozgrywki, trybu świątecznego oraz strony internetowej:*
-> ```markdown
-> ![Ekran główny PONUTCE](docs/screenshots/gameplay.png)
-> ![Motyw świąteczny](docs/screenshots/christmas_theme.png)
-> ```
