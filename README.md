@@ -93,7 +93,7 @@ Projekt został rozbudowany o zaplecze webowe i społecznościowe ułatwiające 
 
 1. **Sklonuj repozytorium:**
    ```bash
-   git clone [https://github.com/TWOJA-NAZWA-UZYTKOWNIKA/PONUTCE.git](https://github.com/TWOJA-NAZWA-UZYTKOWNIKA/PONUTCE.git)
+   git clone [https://github.com/projektponutce/projektponutce.git](https://github.com/projektponutce.git)
    ```
 2. **Otwórz projekt w Unity Hub:**
    * Wybierz folder z projektem i uruchom go w odpowiedniej wersji edytora Unity.
@@ -103,5 +103,5 @@ Projekt został rozbudowany o zaplecze webowe i społecznościowe ułatwiające 
 4. **Uruchom grę:**
    * Naciśnij przycisk **Play** w edytorze Unity lub zbuduj aplikację desktopową przez `File → Build Settings → PC, Mac & Linux Standalone`.
 
-**Lub po prostu odwiedź naszą stronę internetową, aby pobrać już gotową wyeksportowaną grę!**
+**Lub po prostu odwiedź naszą stronę internetową, aby pobrać już gotową wyeksportowaną grę! (obecnie tylko na Windows)**
 ---
