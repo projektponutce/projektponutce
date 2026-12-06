@@ -17,9 +17,9 @@
 ### Od gry Roguelike do Quizu Muzycznego
 Pierwotnym założeniem naszego zespołu było stworzenie gry z gatunku **Roguelike** z proceduralnie generowanymi poziomami, systemem walki oraz rozwojem postaci. Po szczegółowej analizie harmonogramu projektu zawodowego oraz dostępnych zasobów podjęliśmy świadomą decyzję o zmianie koncepcji:
 
-* **Ograniczenia zasobów graficznych:** brak dedykowanych zestawów sprite'ów, animacji postaci oraz czasu na ich ręczne przygotowanie.
-* **Zarządzanie czasem (Scope Management):** dopracowanie mechanik roguelike wymagałoby znacznie dłuższego cyklu produkcyjnego niż ramy czasowe projektu.
-* **Skupienie na jakości:** wybór quizu muzycznego pozwolił nam skoncentrować się na dopracowanej logice aplikacji, przetwarzaniu audio w czasie rzeczywistym, integracji z zewnętrznym API oraz spójnym, nowoczesnym interfejsie użytkownika.
+- **Ograniczenia zasobów graficznych:** brak dedykowanych zestawów sprite'ów, animacji postaci oraz czasu na ich ręczne przygotowanie.
+- **Zarządzanie czasem (Scope Management):** dopracowanie mechanik roguelike wymagałoby znacznie dłuższego cyklu produkcyjnego niż ramy czasowe projektu.
+- **Skupienie na jakości:** wybór quizu muzycznego pozwolił nam skoncentrować się na dopracowanej logice aplikacji, przetwarzaniu audio w czasie rzeczywistym, integracji z zewnętrznym API oraz spójnym, nowoczesnym interfejsie użytkownika.
 
 ---
 
@@ -36,24 +36,27 @@ Gracz ma maksymalnie **5 szans** na odgadnięcie wylosowanego utworu. Każde pom
 | **4** | `5.0 s` | **400 pkt** | `26 × 26 px` |
 | **5** | `10.0 s` | **200 pkt** | `38 × 38 px` |
 
-* **Inteligentna weryfikacja odpowiedzi:** system ignoruje wielkość liter, znaki diakrytyczne oraz dopiski w nawiasach (np. *feat.*, *Remix*), a dzięki algorytmowi **odległości Levenshteina** wybacza drobne literówki.
-* **Trafienie częściowe (Wykonawca):** podanie samego artysty nagradzane jest bonusem **+150 pkt**, odsłonięciem wykonawcy pod okładką oraz zawężeniem podpowiedzi wyłącznie do jego utworów.
-* **Autouzupełnianie na żywo:** dynamiczna lista podpowiedzi filtrowana na podstawie utworów z aktualnie wybranej playlisty.
+- **Inteligentna weryfikacja odpowiedzi:** system ignoruje wielkość liter, znaki diakrytyczne oraz dopiski w nawiasach (np. *feat.*, *Remix*), a dzięki algorytmowi **odległości Levenshteina** wybacza drobne literówki.
+- **Trafienie częściowe (Wykonawca):** podanie samego artysty nagradzane jest bonusem **+150 pkt**, odsłonięciem wykonawcy pod okładką oraz zawężeniem podpowiedzi wyłącznie do jego utworów.
+- **Autouzupełnianie na żywo:** dynamiczna lista podpowiedzi filtrowana na podstawie utworów z aktualnie wybranej playlisty.
 
 ### 🔄 Tryb Od Tyłu (Reverse Mode — mnożnik ×1.5)
-* Odtwarzanie próbek dźwiękowych **od tyłu** poprzez proceduralne odwrócenie bufora danych PCM z zachowaniem kanałów stereo.
-* Wszystkie zdobyte punkty (w tym premie za serię i trafienie wykonawcy) są mnożone przez **×1.5**.
-* Wbudowane zabezpieczenie blokuje aktywację trybu wstecznego w rundzie, w której gracz odsłuchał już utwór w trybie normalnym.
+- Odtwarzanie próbek dźwiękowych **od tyłu** poprzez proceduralne odwrócenie bufora danych PCM z zachowaniem kanałów stereo.
+- Wszystkie zdobyte punkty (w tym premie za serię i trafienie wykonawcy) są mnożone przez **×1.5**.
+- Wbudowane zabezpieczenie blokuje aktywację trybu wstecznego w rundzie, w której gracz odsłuchał już utwór w trybie normalnym.
 
 ### 🌐 Integracja z Deezer API i selektor playlist
-* Pobieranie list odtwarzania użytkownika, metadanych utworów, okładek albumów oraz 30-sekundowych podglądów audio bezpośrednio z **Deezer API**.
-* Rozwijane menu w lewym górnym rogu z okładkami playlist, nazwą twórcy, liczbą utworów, zapisywaniem ostatniego wyboru (`PlayerPrefs`) oraz automatycznym odfiltrowywaniem list systemowych.
+- Pobieranie list odtwarzania użytkownika, metadanych utworów, okładek albumów oraz 30-sekundowych podglądów audio bezpośrednio z **Deezer API**.
+- Rozwijane menu w lewym górnym rogu z okładkami playlist, nazwą twórcy, liczbą utworów, zapisywaniem ostatniego wyboru (`PlayerPrefs`) oraz automatycznym odfiltrowywaniem list systemowych.
 
 ### 🎨 Oprawa wizualna „Midnight Glass” i motywy specjalne
-* **Proceduralne UI:** zaokrąglone karty i pigułki generowane wektorowo (SDF), ciemne tło gradientowe oraz dynamiczna poświata dopasowująca barwę do dominującego koloru aktualnej okładki.
-* **Wizualizer widma dźwięku (FFT):** animowane słupki reagujące na częstotliwości odtwarzanego utworu w czasie rzeczywistym.
-* **Szafa grająca (Historia utworów):** panel boczny prezentujący ostatnio rozgrywane piosenki wraz z czasem odgadnięcia, punktacją i bezpośrednim przekierowaniem do utworu w serwisie Deezer.
-* **Motyw Świąteczny:** po wybraniu playlisty świątecznej aktywuje się dedykowana oprawa z dwuwarstwowym padającym śniegiem, migoczącą girlandą lampek choinkowych oraz przelatującą spadającą gwiazdą.
+- **Proceduralne UI:** zaokrąglone karty i pigułki generowane wektorowo (SDF), ciemne tło gradientowe oraz dynamiczna poświata dopasowująca barwę do dominującego koloru aktualnej okładki.
+- **Wizualizer widma dźwięku (FFT):** animowane słupki reagujące na częstotliwości odtwarzanego utworu w czasie rzeczywistym.
+- **Szafa grająca (Historia utworów):** panel boczny prezentujący ostatnio rozgrywane piosenki wraz z czasem odgadnięcia, punktacją i bezpośrednim przekierowaniem do utworu w serwisie Deezer.
+- **Motyw Świąteczny:** po wybraniu playlisty świątecznej aktywuje się dedykowana oprawa z dwuwarstwowym padającym śniegiem, migoczącą girlandą lampek choinkowych oraz przelatującą spadającą gwiazdą.
+- **Animacja ładowania utworu:** proceduralny pierścień ładowania na przycisku odtwarzania oraz szklana pigułka statusu z miniaturowym spinnerem, animowanymi kropkami i świetlistym paskiem postępu podczas pobierania i ładowania nagrania.
+- **Statystyki i osiągnięcia:** przycisk „Statystyki” w prawym górnym rogu otwierający okno podsumowania zapisywane w `PlayerPrefs` (liczba rozegranych utworów, skuteczność %, rekord serii, najszybszy strzał, ulubiona playlista, suma punktów, rozkład trafień według czasu, odznaki osiągnięć oraz resetowanie danych).
+- **Regulacja głośności i wyciszenie:** suwak głośności (`0%–100%`) z procentowym podglądem oraz przyciskiem wyciszenia (`Mute`) w lewym dolnym rogu z zapisem ustawień.
 
 ---
 
@@ -61,12 +64,12 @@ Gracz ma maksymalnie **5 szans** na odgadnięcie wylosowanego utworu. Każde pom
 
 Projekt został rozbudowany o zaplecze webowe i społecznościowe ułatwiające dystrybucję gry oraz rozwijanie bazy utworów:
 
-* **Strona internetowa projektu:**
-  * Interaktywna makieta prezentująca działanie aplikacji, opis mechanik oraz galeria zrzutów ekranu.
-  * Sekcja pobierania aktualnej wersji gry na PC.
-  * **Formularz propozycji utworów** zintegrowany przez **Discord Webhook** — zgłoszenia graczy trafiają bezpośrednio na kanał moderacji, skąd administratorzy dodają nowe utwory do playlist na Deezerze.
-* **Serwer Discord:**
-  * Społecznościowe centrum projektu z kanałami informacyjnymi, ogłoszeniami aktualizacji oraz sekcją propozycji i zgłaszania błędów.
+- **Strona internetowa projektu:**
+  - Interaktywna makieta prezentująca działanie aplikacji, opis mechanik oraz galeria zrzutów ekranu.
+  - Sekcja pobierania aktualnej wersji gry na PC.
+  - **Formularz propozycji utworów** zintegrowany przez **Discord Webhook** — zgłoszenia graczy trafiają bezpośrednio na kanał moderacji, skąd administratorzy dodają nowe utwory do playlist na Deezerze.
+- **Serwer Discord:**
+  - Społecznościowe centrum projektu z kanałami informacyjnymi, ogłoszeniami aktualizacji oraz sekcją propozycji i zgłaszania błędów.
 
 ---
 
@@ -97,5 +100,3 @@ Projekt został rozbudowany o zaplecze webowe i społecznościowe ułatwiające 
 
 **Lub po prostu odwiedź naszą stronę internetową, aby pobrać już gotową wyeksportowaną grę!**
 ---
-
-
