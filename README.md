@@ -45,6 +45,11 @@ Gracz ma maksymalnie **5 szans** na odgadnięcie wylosowanego utworu. Każde pom
 - Wszystkie zdobyte punkty (w tym premie za serię i trafienie wykonawcy) są mnożone przez **×1.5**.
 - Wbudowane zabezpieczenie blokuje aktywację trybu wstecznego w rundzie, w której gracz odsłuchał już utwór w trybie normalnym.
 
+### 👾 Tryb 8-Bit (8-Bit Mode — mnożnik ×1.3)
+- Przetwarzanie próbek dźwiękowych w stylu **retro chiptune** poprzez proceduralną modyfikację bufora danych PCM (efekt *bitcrusher* i *downsampler* z zachowaniem kanałów stereo).
+- Wszystkie zdobyte punkty (w tym premie za serię i trafienie wykonawcy) są mnożone przez **×1.3**, a w połączeniu z Trybem Od Tyłu łączny mnożnik wzrasta do **×1.95**.
+- Wbudowane zabezpieczenie blokuje aktywację filtra 8-bitowego w rundzie, w której gracz odsłuchał już utwór w czystej, nieprzetworzonej wersji.
+
 ### 🌐 Integracja z Deezer API i selektor playlist
 - Pobieranie list odtwarzania użytkownika, metadanych utworów, okładek albumów oraz 30-sekundowych podglądów audio bezpośrednio z **Deezer API**.
 - Rozwijane menu w lewym górnym rogu z okładkami playlist, nazwą twórcy, liczbą utworów, zapisywaniem ostatniego wyboru (`PlayerPrefs`) oraz automatycznym odfiltrowywaniem list systemowych.
