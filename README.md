@@ -85,7 +85,7 @@ Projekt został rozbudowany o zaplecze webowe i społecznościowe ułatwiające 
 | **Silnik i język** | Unity, C#, TextMeshPro (TMP), UnityWebRequest |
 | **Audio i grafika** | Proceduralne tekstury `Texture2D` (SDF), analiza widma `GetSpectrumData` (FFT), manipulacja buforem `AudioClip` PCM |
 | **Zewnętrzne usługi** | Deezer REST API, Discord Webhooks |
-| **Kontrola wersji** | Git & GitHub (wspólne repozytorium zespołowe, dedykowany `.gitignore` pod Unity, praca na osobnych gałęziach *feature branches*) |
+| **Kontrola wersji** | Git & GitHub (wspólne repozytorium zespołowe, dedykowany `.gitignore` pod Unity |
 
 ---
 
