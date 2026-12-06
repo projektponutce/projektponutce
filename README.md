@@ -8,7 +8,7 @@
 **PONUTCE** (*Po Nutce*) to desktopowy quiz muzyczny stworzony w silniku **Unity**, w którym zadaniem gracza jest jak najszybsze odgadnięcie tytułu lub wykonawcy utworu na podstawie krótkiego fragmentu dźwiękowego. Z każdą kolejną próbą odblokowywany jest dłuższy wycinek nagrania, a okładka albumu stopniowo nabiera ostrości.
 
 > 🔗 **Strona projektu:** `[Wstaw link do strony WWW]`  
-> 💬 **Społeczność Discord:** `[Wstaw link do zaproszenia Discord]`
+> 💬 **Społeczność Discord:** `https://discord.com/invite/R3EWEQKbjx`
 
 ---
 
