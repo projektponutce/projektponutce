@@ -93,7 +93,7 @@ Projekt został rozbudowany o zaplecze webowe i społecznościowe ułatwiające 
 
 1. **Sklonuj repozytorium:**
    ```bash
-   git clone [https://github.com/projektponutce/projektponutce.git](https://github.com/projektponutce.git)
+   git clone [https://github.com/projektponutce/projektponutce.git](https://github.com/projektponutce/projektponutce.git)
    ```
 2. **Otwórz projekt w Unity Hub:**
    * Wybierz folder z projektem i uruchom go w odpowiedniej wersji edytora Unity.
