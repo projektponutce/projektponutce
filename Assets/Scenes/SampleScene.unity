@@ -2844,7 +2844,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: b0e4b83c5f8971c4bac0fd8964f75d79, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.85
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -2967,6 +2967,16 @@ MonoBehaviour:
   - PolskiRap
   autoLoadAllUserPlaylistsFromDeezer: 1
   loadingText: {fileID: 0}
+  masterVolume: 0.85
+  volumeWidgetOffset: {x: 0, y: 0}
+  volumeWidgetScale: 1.35
+  reverseModeEnabled: 0
+  reversePointsMultiplier: 1.5
+  eightBitModeEnabled: 0
+  eightBitPointsMultiplier: 1.3
+  eightBitDownsample: 8
+  eightBitDepth: 4
+  enableChristmasDecorations: 1
   playlistMenuScale: 1.5
   playlistMenuOffset: {x: 0, y: 0}
   appTitle: PONUTCE
