@@ -78,7 +78,7 @@ public class MusicPlayer : MonoBehaviour
 
     [Header("Deezer User & Playlist Settings")]
     public string userId = "TUTAJ_WPISZ_SWOJ_USER_ID";
-    public string targetPlaylistName = "UsRap";
+    public string targetPlaylistName = "PolskiRap";
     public List<string> availablePlaylists = new List<string> { "UsRap", "Pop", "Rock", "PolskiRap" };
     public bool autoLoadAllUserPlaylistsFromDeezer = true;
     public TMP_Text loadingText;
@@ -87,10 +87,11 @@ public class MusicPlayer : MonoBehaviour
     [Range(0f, 1f)]
     public float masterVolume = 0.85f;
     public Vector2 volumeWidgetOffset = Vector2.zero;
-    [Range(0.5f, 2.5f)]
+    [Range(0.5f, 1.15f)]
     public float volumeWidgetScale = 1.0f;
 
-    [Header("Przycisk Wyjścia")]
+    [Header("Przycisk Wyjścia (ukryty w układzie karty)")]
+    public bool showQuitButton = false;
     public Vector2 quitButtonOffset = Vector2.zero;
     [Range(0.5f, 2.5f)]
     public float quitButtonScale = 1.0f;
@@ -115,15 +116,12 @@ public class MusicPlayer : MonoBehaviour
     public bool enableChristmasDecorations = true;
 
     [Header("Menu Wyboru Playlisty")]
-    [Range(0.5f, 2.5f)]
+    [Range(0.5f, 1.15f)]
     public float playlistMenuScale = 1.0f;
     public Vector2 playlistMenuOffset = Vector2.zero;
 
     [Header("Nagłówek Aplikacji")]
     public string appTitle = "PONUTCE";
-
-    [Header("Układ Ekranu")]
-    public float centralControlsOffsetY = 108f;
 
     [Header("Okładka Albumu")]
     public RawImage albumCover;
@@ -155,7 +153,7 @@ public class MusicPlayer : MonoBehaviour
     public TMP_FontAsset customFontAsset;
     public int maxVisibleSuggestions = 4;
     public int maxSearchResults = 25;
-    public float itemHeight = 38f;
+    public float itemHeight = 40f;
     public float scrollSensitivity = 7f;
     public bool styleSceneControls = true;
 
@@ -165,25 +163,36 @@ public class MusicPlayer : MonoBehaviour
     public Color accentPrimaryColor = new Color(0.49f, 0.36f, 1.00f, 1f);
 
     [Header("Szafa Grająca (Historia Piosenek)")]
+    public bool showJukeboxHistory = false;
     public int maxHistoryItems = 3;
     public Vector2 jukeboxOffset = Vector2.zero;
     public float jukeboxScale = 1.0f;
 
     [Header("Kolory Pasków Czasu")]
-    public Color sliderTrackBgColor = new Color(0.10f, 0.12f, 0.18f, 0.95f);
+    public Color sliderTrackBgColor = new Color(0.13f, 0.14f, 0.21f, 0.95f);
     public Color unlockedBarColor = new Color(0.49f, 0.36f, 1.00f, 0.35f);
     public Color playbackBarColor = new Color(0.49f, 0.36f, 1.00f, 1.00f);
-    public Color sliderOutlineColor = new Color(1.00f, 1.00f, 1.00f, 0.14f);
+    public Color sliderOutlineColor = new Color(1.00f, 1.00f, 1.00f, 0.10f);
 
     // Paleta Midnight Glass
-    private readonly Color colBackdropObsidian = new Color(0.026f, 0.030f, 0.048f, 1.00f);
-    private readonly Color colSurfaceDark = new Color(0.08f, 0.09f, 0.13f, 0.92f);
-    private readonly Color colSurfaceElevated = new Color(0.11f, 0.13f, 0.18f, 0.96f);
-    private readonly Color colBorderSubtle = new Color(1.00f, 1.00f, 1.00f, 0.10f);
+    private readonly Color colBackdropObsidian = new Color(0.035f, 0.039f, 0.059f, 1.00f);
+    private readonly Color colMainCardFill = new Color(0.068f, 0.073f, 0.106f, 0.98f);
+    private readonly Color colSurfaceDark = new Color(0.095f, 0.102f, 0.148f, 0.96f);
+    private readonly Color colSurfaceElevated = new Color(0.118f, 0.126f, 0.180f, 0.98f);
+    private readonly Color colBorderSubtle = new Color(1.00f, 1.00f, 1.00f, 0.11f);
     private readonly Color colTextPrimary = new Color(0.95f, 0.96f, 0.98f, 1.00f);
-    private readonly Color colTextSecondary = new Color(0.56f, 0.60f, 0.69f, 1.00f);
+    private readonly Color colTextSecondary = new Color(0.55f, 0.59f, 0.69f, 1.00f);
+    private readonly Color colAccentCyan = new Color(0.22f, 0.74f, 0.98f, 1.00f);
 
-    // Kontrolka głośności (suwak + przycisk wyciszenia)
+    // Wymiary głównej karty UI
+    private RectTransform mainCardRt;
+    private const float CARD_WIDTH = 1240f;
+    private const float CARD_HEIGHT = 860f;
+    private const float INNER_PAD = 42f;
+    private const float PLAYLIST_BASE_WIDTH = 248f;
+    private const float VOLUME_BASE_WIDTH = 286f;
+
+    // Kontrolka głośności
     private const string VOLUME_PREFS_KEY = "Ponutce_MasterVolume";
     private const string MUTED_PREFS_KEY = "Ponutce_IsMuted";
     private bool isAudioMuted = false;
@@ -191,6 +200,7 @@ public class MusicPlayer : MonoBehaviour
     private RectTransform volumeWidgetRootRt;
     private Slider volumeSliderUI;
     private Image volumeSliderFillImg;
+    private RectTransform volumeHandleRt;
     private Image volumeHandleImg;
     private TextMeshProUGUI volumePercentTmp;
     private Image speakerWaveOuterImg;
@@ -198,19 +208,22 @@ public class MusicPlayer : MonoBehaviour
     private RectTransform speakerMuteCrossRt;
     private bool ignoreVolumeSliderCallback = false;
 
-    // Klipy audio (normalny oraz odwrócony) i przycisk trybu od tyłu
+    // Klipy audio i przycisk trybu od tyłu
     private AudioClip forwardClip;
     private AudioClip reversedClip;
     private Button reverseToggleBtn;
     private TMP_Text reverseToggleTmp;
 
-    // Tryb 8-Bit (przycisk + DSP bitcrusher / downsampler)
+    // Tryb 8-Bit
     private Button eightBitToggleBtn;
     private TMP_Text eightBitToggleTmp;
     private readonly Color colEightBitAccent = new Color(0.14f, 0.78f, 0.68f, 1f);
     private float[] eightBitHeldSamples = new float[8];
     private int eightBitHoldCounter = 0;
     private bool isAudioSourceOnSameObject = false;
+
+    // Przycisk "Nowa runda"
+    private Button inlineNewRoundBtn;
 
     // Statystyki gracza i panel modalny
     [System.Serializable]
@@ -251,7 +264,7 @@ public class MusicPlayer : MonoBehaviour
     private readonly List<Image> statsBadgeFills = new List<Image>();
     private readonly List<TextMeshProUGUI> statsBadgeTmps = new List<TextMeshProUGUI>();
 
-    // Dekoracje świąteczne (lampki, śnieg, spadająca gwiazda)
+    // Dekoracje świąteczne
     private class SnowflakeParticle
     {
         public RectTransform rt;
@@ -291,8 +304,9 @@ public class MusicPlayer : MonoBehaviour
     private Vector2 shootingStarStartPos;
     private Vector2 shootingStarVelocity;
 
-    // Animacja ładowania utworu (Midnight Glass)
+    // Animacja ładowania utworu
     private Sprite loadingArcSprite;
+    private Sprite refreshArrowSprite;
     private RectTransform playLoadingArcRt;
     private Image playLoadingArcImg;
     private RectTransform loadingBannerRt;
@@ -304,7 +318,7 @@ public class MusicPlayer : MonoBehaviour
     private TextMeshProUGUI loadingBannerTmp;
     private string currentLoadingBaseMessage = "Ładowanie utworu";
 
-    // Proceduralne sprite'y generowane wyłącznie w skrypcie
+    // Proceduralne sprite'y
     private Sprite roundedCardFillSprite;
     private Sprite roundedCardBorderSprite;
     private Sprite roundedSmallFillSprite;
@@ -328,12 +342,10 @@ public class MusicPlayer : MonoBehaviour
     private Color targetAmbientColor;
     private Color currentAmbientColor;
 
-    // Górny nagłówek ("PONUTCE" + poziome statystyki)
-    private RectTransform topHeaderContainerRt;
+    // Górny pasek statystyk
     private RectTransform statsRowContainerRt;
-    private TextMeshProUGUI appTitleTmp;
 
-    // Menu wyboru playlisty (lewy górny róg)
+    // Menu wyboru playlisty
     private RectTransform playlistMenuRootRt;
     private Image playlistButtonBadgeImg;
     private RawImage playlistButtonCoverRawImg;
@@ -351,7 +363,7 @@ public class MusicPlayer : MonoBehaviour
     private readonly Dictionary<string, Texture2D> playlistCoverByName = new Dictionary<string, Texture2D>(System.StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<long> downloadingPlaylistCoverIds = new HashSet<long>();
 
-    // Tabela 5 prób pod polem wpisywania
+    // Tabela 5 prób
     private class GuessAttemptRowUI
     {
         public GameObject rowObj;
@@ -378,7 +390,7 @@ public class MusicPlayer : MonoBehaviour
     private readonly List<GameObject> barStageMarkers = new List<GameObject>();
     private readonly List<TextMeshProUGUI> barStageLabels = new List<TextMeshProUGUI>();
 
-    // Bloczek tła pod komunikatami feedbackText
+    // Dolny pasek komunikatu obok suwaka głośności
     private RectTransform feedbackBannerRt;
     private Image feedbackBannerFillImg;
     private Image feedbackBannerBorderImg;
@@ -423,6 +435,7 @@ public class MusicPlayer : MonoBehaviour
     private GameObject coverFrameObj;
     private Vector3 initialCoverFrameScale = Vector3.one;
     private TMP_Text coverMysteryQuestionText;
+    private TextMeshProUGUI coverGridInfoTmp;
     private TMP_FontAsset runtimeCrispFont;
 
     private long currentTrackId = 0;
@@ -480,8 +493,6 @@ public class MusicPlayer : MonoBehaviour
 
     void Start()
     {
-        Debug.Log("<color=cyan>[START] Skrypt MusicPlayer został uruchomiony.</color>");
-
         if (audioSource == null) Debug.LogError("[BŁĄD] Brak przypisanego AudioSource w inspektorze!");
         if (guessInputField == null) Debug.LogError("[BŁĄD] Brak przypisanego TMP_InputField w inspektorze!");
         if (feedbackText == null) Debug.LogError("[BŁĄD] Brak przypisanego FeedbackText w inspektorze!");
@@ -548,12 +559,17 @@ public class MusicPlayer : MonoBehaviour
         highScore = PlayerPrefs.GetInt("HighScore", 0);
         UpdateScoreUI();
 
-        CreateJukeboxHistoryUI();
+        if (showJukeboxHistory)
+        {
+            CreateJukeboxHistoryUI();
+        }
+
         ApplyCrispFontToAllSceneTexts();
         UpdateGuessButtonLabel();
         UpdateReverseButtonUI();
         UpdateEightBitButtonUI();
         ApplyEffectiveVolumeToAudioSource();
+        ShowDefaultInstructionBanner();
 
         StartCoroutine(FetchSpecificPlaylistAndPickSong(userId, targetPlaylistName));
     }
@@ -562,7 +578,7 @@ public class MusicPlayer : MonoBehaviour
     {
         if (coverMysteryQuestionText != null && coverMysteryQuestionText.gameObject.activeSelf && !won && !lost)
         {
-            float pulse = 1f + Mathf.Sin(Time.time * 2.8f) * 0.06f;
+            float pulse = 1f + Mathf.Sin(Time.time * 2.8f) * 0.05f;
             coverMysteryQuestionText.rectTransform.localScale = new Vector3(pulse, pulse, 1f);
         }
 
@@ -572,7 +588,6 @@ public class MusicPlayer : MonoBehaviour
         UpdateLiveVisualizerAndPlayButton();
         UpdateLoadingAnimation();
         UpdateChristmasDecorations();
-        ApplyVolumeWidgetTransform();
         ApplyQuitButtonTransform();
     }
 
@@ -584,21 +599,31 @@ public class MusicPlayer : MonoBehaviour
         UpdateEightBitButtonUI();
         ApplyEffectiveVolumeToAudioSource();
         RefreshVolumeWidgetUI();
-        ApplyVolumeWidgetTransform();
         ApplyQuitButtonTransform();
     }
+
+    private float GetEffectivePlaylistScale() => Mathf.Clamp(playlistMenuScale, 0.5f, 1.12f);
+    private float GetEffectiveVolumeScale() => Mathf.Clamp(volumeWidgetScale, 0.5f, 1.12f);
 
     private void ApplyPlaylistMenuTransform()
     {
         if (playlistMenuRootRt == null) return;
 
-        float safeScale = Mathf.Clamp(playlistMenuScale, 0.3f, 4.0f);
+        float safeScale = GetEffectivePlaylistScale();
         playlistMenuRootRt.localScale = new Vector3(safeScale, safeScale, 1f);
-        playlistMenuRootRt.anchoredPosition = new Vector2(44f, -68f) + playlistMenuOffset;
+        playlistMenuRootRt.anchoredPosition = new Vector2(INNER_PAD, -26f) + playlistMenuOffset;
+
+        if (statsRowContainerRt != null)
+        {
+            float playlistRightEdge = INNER_PAD + PLAYLIST_BASE_WIDTH * safeScale + playlistMenuOffset.x;
+            float statsRightEdge = CARD_WIDTH - INNER_PAD - 216f - 18f;
+            float centerAvailableX = (playlistRightEdge + statsRightEdge) * 0.5f - (CARD_WIDTH * 0.5f);
+            statsRowContainerRt.anchoredPosition = new Vector2(centerAvailableX, -39f);
+        }
     }
 
     // =========================================================================
-    // KONTROLA GŁOŚNOŚCI (SUWAK + MUTE W STYLU MIDNIGHT GLASS)
+    // KONTROLA GŁOŚNOŚCI (LEWY DOLNY RÓG KARTY)
     // =========================================================================
 
     private float EffectiveVolume => isAudioMuted ? 0f : Mathf.Clamp01(masterVolume);
@@ -630,9 +655,16 @@ public class MusicPlayer : MonoBehaviour
     {
         if (volumeWidgetRootRt == null) return;
 
-        float safeScale = Mathf.Clamp(volumeWidgetScale, 0.3f, 4.0f);
+        float safeScale = GetEffectiveVolumeScale();
         volumeWidgetRootRt.localScale = new Vector3(safeScale, safeScale, 1f);
-        volumeWidgetRootRt.anchoredPosition = new Vector2(44f, 44f) + volumeWidgetOffset;
+        volumeWidgetRootRt.anchoredPosition = new Vector2(INNER_PAD, 28f) + volumeWidgetOffset;
+
+        if (feedbackBannerRt != null)
+        {
+            float volRightEdge = INNER_PAD + VOLUME_BASE_WIDTH * safeScale + volumeWidgetOffset.x;
+            feedbackBannerRt.offsetMin = new Vector2(volRightEdge + 16f, 28f);
+            feedbackBannerRt.offsetMax = new Vector2(-INNER_PAD, 28f + 52f);
+        }
     }
 
     public void SetMasterVolume(float value)
@@ -679,21 +711,20 @@ public class MusicPlayer : MonoBehaviour
         RefreshVolumeWidgetUI();
     }
 
-    private void BuildVolumeSliderWidget(Canvas rootCanvas)
+    private void BuildVolumeSliderWidget(Transform parentTransform)
     {
-        if (rootCanvas == null || volumeWidgetRootRt != null) return;
+        if (parentTransform == null || volumeWidgetRootRt != null) return;
 
         GameObject rootObj = new GameObject("VolumeControlPill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        rootObj.transform.SetParent(rootCanvas.transform, false);
+        rootObj.transform.SetParent(parentTransform, false);
 
         volumeWidgetRootRt = rootObj.GetComponent<RectTransform>();
         volumeWidgetRootRt.anchorMin = new Vector2(0f, 0f);
         volumeWidgetRootRt.anchorMax = new Vector2(0f, 0f);
         volumeWidgetRootRt.pivot = new Vector2(0f, 0f);
-        volumeWidgetRootRt.sizeDelta = new Vector2(246f, 48f);
-        ApplyVolumeWidgetTransform();
+        volumeWidgetRootRt.sizeDelta = new Vector2(VOLUME_BASE_WIDTH, 52f);
 
-        ApplyGlassSurface(rootObj, colSurfaceDark, new Color(1f, 1f, 1f, 0.14f), true);
+        ApplyGlassSurface(rootObj, colSurfaceDark, colBorderSubtle, true);
 
         // Przycisk wyciszenia z proceduralną ikoną głośnika
         GameObject muteBtnObj = new GameObject("MuteToggleButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
@@ -702,12 +733,12 @@ public class MusicPlayer : MonoBehaviour
         mRt.anchorMin = new Vector2(0f, 0.5f);
         mRt.anchorMax = new Vector2(0f, 0.5f);
         mRt.pivot = new Vector2(0f, 0.5f);
-        mRt.anchoredPosition = new Vector2(10f, 0f);
+        mRt.anchoredPosition = new Vector2(12f, 0f);
         mRt.sizeDelta = new Vector2(32f, 32f);
 
         Image muteBtnBg = muteBtnObj.GetComponent<Image>();
         muteBtnBg.sprite = circleFillSprite;
-        muteBtnBg.color = new Color(1f, 1f, 1f, 0.06f);
+        muteBtnBg.color = new Color(1f, 1f, 1f, 0.07f);
 
         Button muteBtn = muteBtnObj.GetComponent<Button>();
         ColorBlock mCb = muteBtn.colors;
@@ -718,13 +749,12 @@ public class MusicPlayer : MonoBehaviour
         muteBtn.colors = mCb;
         muteBtn.onClick.AddListener(ToggleMuteAudio);
 
-        // Korpus głośnika (prostokąt + stożek)
         GameObject spkBodyObj = new GameObject("SpeakerBody", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         spkBodyObj.transform.SetParent(muteBtnObj.transform, false);
         RectTransform sbRt = spkBodyObj.GetComponent<RectTransform>();
         sbRt.anchorMin = new Vector2(0.5f, 0.5f);
         sbRt.anchorMax = new Vector2(0.5f, 0.5f);
-        sbRt.anchoredPosition = new Vector2(-5f, 0f);
+        sbRt.anchoredPosition = new Vector2(-4f, 0f);
         sbRt.sizeDelta = new Vector2(5f, 7f);
         Image sbImg = spkBodyObj.GetComponent<Image>();
         sbImg.color = colTextPrimary;
@@ -735,15 +765,14 @@ public class MusicPlayer : MonoBehaviour
         RectTransform scRt = spkConeObj.GetComponent<RectTransform>();
         scRt.anchorMin = new Vector2(0.5f, 0.5f);
         scRt.anchorMax = new Vector2(0.5f, 0.5f);
-        scRt.anchoredPosition = new Vector2(-2f, 0f);
-        scRt.sizeDelta = new Vector2(11f, 13f);
+        scRt.anchoredPosition = new Vector2(-1f, 0f);
+        scRt.sizeDelta = new Vector2(10f, 12f);
         scRt.localRotation = Quaternion.Euler(0f, 0f, 180f);
         Image scImg = spkConeObj.GetComponent<Image>();
         scImg.sprite = playTriangleSprite;
         scImg.color = colTextPrimary;
         scImg.raycastTarget = false;
 
-        // Fale dźwięku (2 paski obok głośnika)
         GameObject wave1Obj = new GameObject("WaveInner", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         wave1Obj.transform.SetParent(muteBtnObj.transform, false);
         RectTransform w1Rt = wave1Obj.GetComponent<RectTransform>();
@@ -768,7 +797,6 @@ public class MusicPlayer : MonoBehaviour
         speakerWaveOuterImg.color = accentPrimaryColor;
         speakerWaveOuterImg.raycastTarget = false;
 
-        // Przekreślenie przy wyciszeniu
         GameObject crossObj = new GameObject("MuteSlash", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         crossObj.transform.SetParent(muteBtnObj.transform, false);
         speakerMuteCrossRt = crossObj.GetComponent<RectTransform>();
@@ -782,16 +810,15 @@ public class MusicPlayer : MonoBehaviour
         crossImg.color = wrongColor;
         crossImg.raycastTarget = false;
 
-        // Suwak głośności
+        // Suwak głośności z idealnie okrągłym uchwytem 14x14 px
         GameObject sliderObj = new GameObject("VolumeSlider", typeof(RectTransform), typeof(Slider));
         sliderObj.transform.SetParent(volumeWidgetRootRt, false);
         RectTransform sRt = sliderObj.GetComponent<RectTransform>();
         sRt.anchorMin = new Vector2(0f, 0.5f);
         sRt.anchorMax = new Vector2(1f, 0.5f);
-        sRt.offsetMin = new Vector2(48f, -12f);
-        sRt.offsetMax = new Vector2(-52f, 12f);
+        sRt.offsetMin = new Vector2(52f, -12f);
+        sRt.offsetMax = new Vector2(-64f, 12f);
 
-        // Tło toru suwaka
         GameObject trackObj = new GameObject("TrackBackground", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         trackObj.transform.SetParent(sliderObj.transform, false);
         RectTransform trRt = trackObj.GetComponent<RectTransform>();
@@ -802,9 +829,8 @@ public class MusicPlayer : MonoBehaviour
         Image trImg = trackObj.GetComponent<Image>();
         trImg.sprite = pillFillSprite;
         trImg.type = Image.Type.Sliced;
-        trImg.color = new Color(1f, 1f, 1f, 0.12f);
+        trImg.color = new Color(1f, 1f, 1f, 0.14f);
 
-        // Obszar wypełnienia
         GameObject fillAreaObj = new GameObject("FillArea", typeof(RectTransform));
         fillAreaObj.transform.SetParent(sliderObj.transform, false);
         RectTransform faRt = fillAreaObj.GetComponent<RectTransform>();
@@ -825,26 +851,29 @@ public class MusicPlayer : MonoBehaviour
         volumeSliderFillImg.type = Image.Type.Simple;
         volumeSliderFillImg.color = Color.white;
 
-        // Obszar uchwytu (Handle)
         GameObject handleAreaObj = new GameObject("HandleSlideArea", typeof(RectTransform));
         handleAreaObj.transform.SetParent(sliderObj.transform, false);
         RectTransform haRt = handleAreaObj.GetComponent<RectTransform>();
-        haRt.anchorMin = Vector2.zero;
-        haRt.anchorMax = Vector2.one;
-        haRt.offsetMin = new Vector2(6f, 0f);
-        haRt.offsetMax = new Vector2(-6f, 0f);
+        haRt.anchorMin = new Vector2(0f, 0.5f);
+        haRt.anchorMax = new Vector2(1f, 0.5f);
+        haRt.offsetMin = new Vector2(7f, -7f);
+        haRt.offsetMax = new Vector2(-7f, 7f);
 
         GameObject handleObj = new GameObject("Handle", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         handleObj.transform.SetParent(handleAreaObj.transform, false);
-        RectTransform hRt = handleObj.GetComponent<RectTransform>();
-        hRt.sizeDelta = new Vector2(14f, 14f);
+        volumeHandleRt = handleObj.GetComponent<RectTransform>();
+        volumeHandleRt.anchorMin = new Vector2(0.5f, 0.5f);
+        volumeHandleRt.anchorMax = new Vector2(0.5f, 0.5f);
+        volumeHandleRt.pivot = new Vector2(0.5f, 0.5f);
+        volumeHandleRt.sizeDelta = new Vector2(14f, 14f);
+
         volumeHandleImg = handleObj.GetComponent<Image>();
         volumeHandleImg.sprite = circleFillSprite;
         volumeHandleImg.color = Color.white;
 
         volumeSliderUI = sliderObj.GetComponent<Slider>();
         volumeSliderUI.fillRect = fRt;
-        volumeSliderUI.handleRect = hRt;
+        volumeSliderUI.handleRect = volumeHandleRt;
         volumeSliderUI.targetGraphic = volumeHandleImg;
         volumeSliderUI.direction = Slider.Direction.LeftToRight;
         volumeSliderUI.minValue = 0f;
@@ -853,19 +882,19 @@ public class MusicPlayer : MonoBehaviour
         volumeSliderUI.value = EffectiveVolume;
         volumeSliderUI.onValueChanged.AddListener(SetMasterVolume);
 
-        // Etykieta procentowa po prawej stronie
+        // Etykieta procentowa wewnątrz kapsuły głośności
         GameObject pctObj = new GameObject("VolumePercentLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
         pctObj.transform.SetParent(volumeWidgetRootRt, false);
         RectTransform pRt = pctObj.GetComponent<RectTransform>();
         pRt.anchorMin = new Vector2(1f, 0f);
         pRt.anchorMax = new Vector2(1f, 1f);
         pRt.pivot = new Vector2(1f, 0.5f);
-        pRt.anchoredPosition = new Vector2(-12f, 0f);
-        pRt.sizeDelta = new Vector2(38f, 0f);
+        pRt.anchoredPosition = new Vector2(-14f, 0f);
+        pRt.sizeDelta = new Vector2(46f, 0f);
 
         volumePercentTmp = pctObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) volumePercentTmp.font = runtimeCrispFont;
-        volumePercentTmp.fontSize = 12.5f;
+        volumePercentTmp.fontSize = 13.5f;
         volumePercentTmp.fontStyle = FontStyles.Bold;
         volumePercentTmp.color = colTextPrimary;
         volumePercentTmp.alignment = TextAlignmentOptions.MidlineRight;
@@ -873,17 +902,19 @@ public class MusicPlayer : MonoBehaviour
         volumePercentTmp.raycastTarget = false;
         SharpenSingleTMP(volumePercentTmp);
 
+        ApplyVolumeWidgetTransform();
         RefreshVolumeWidgetUI();
     }
 
     // =========================================================================
-    // PRZYCISK WYJŚCIA Z APLIKACJI (PRAWY DOLNY RÓG)
+    // PRZYCISK WYJŚCIA Z APLIKACJI (OPCJONALNY)
     // =========================================================================
 
     private void ApplyQuitButtonTransform()
     {
         if (quitButtonRootRt == null) return;
 
+        quitButtonRootRt.gameObject.SetActive(showQuitButton);
         float safeScale = Mathf.Clamp(quitButtonScale, 0.3f, 4.0f);
         quitButtonRootRt.localScale = new Vector3(safeScale, safeScale, 1f);
         quitButtonRootRt.anchoredPosition = new Vector2(-44f, 44f) + quitButtonOffset;
@@ -892,8 +923,6 @@ public class MusicPlayer : MonoBehaviour
     public void QuitApplication()
     {
         PlayerPrefs.Save();
-        Debug.Log("<color=cyan>[SYSTEM] Zamykanie aplikacji PONUTCE...</color>");
-
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -923,68 +952,25 @@ public class MusicPlayer : MonoBehaviour
         );
 
         Button quitBtn = btnObj.GetComponent<Button>();
-        ColorBlock cb = quitBtn.colors;
-        cb.normalColor = Color.white;
-        cb.highlightedColor = new Color(1.28f, 1.08f, 1.12f, 1f);
-        cb.pressedColor = new Color(0.86f, 0.78f, 0.80f, 1f);
-        cb.selectedColor = Color.white;
-        cb.fadeDuration = 0.08f;
-        quitBtn.colors = cb;
         quitBtn.onClick.AddListener(QuitApplication);
 
-        // Proceduralna ikona wyjścia (futryna + strzałka)
-        GameObject iconHolder = new GameObject("ExitIcon", typeof(RectTransform));
-        iconHolder.transform.SetParent(quitButtonRootRt, false);
-        RectTransform ihRt = iconHolder.GetComponent<RectTransform>();
-        ihRt.anchorMin = new Vector2(0f, 0.5f);
-        ihRt.anchorMax = new Vector2(0f, 0.5f);
-        ihRt.pivot = new Vector2(0f, 0.5f);
-        ihRt.anchoredPosition = new Vector2(18f, 0f);
-        ihRt.sizeDelta = new Vector2(22f, 22f);
-
-        CreateExitIconPart(iconHolder.transform, "DoorLeft", pillFillSprite, new Vector2(-7f, 0f), new Vector2(2.4f, 16f), wrongColor);
-        CreateExitIconPart(iconHolder.transform, "DoorTop", pillFillSprite, new Vector2(-3.5f, 7f), new Vector2(9f, 2.4f), wrongColor);
-        CreateExitIconPart(iconHolder.transform, "DoorBottom", pillFillSprite, new Vector2(-3.5f, -7f), new Vector2(9f, 2.4f), wrongColor);
-        CreateExitIconPart(iconHolder.transform, "ArrowShaft", pillFillSprite, new Vector2(2f, 0f), new Vector2(9f, 2.4f), colTextPrimary);
-        CreateExitIconPart(iconHolder.transform, "ArrowHead", playTriangleSprite, new Vector2(7.5f, 0f), new Vector2(8f, 9f), colTextPrimary);
-
-        // Etykieta "WYJDŹ"
         GameObject txtObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         txtObj.transform.SetParent(quitButtonRootRt, false);
-        txtObj.transform.SetAsLastSibling();
         RectTransform tRt = txtObj.GetComponent<RectTransform>();
         tRt.anchorMin = Vector2.zero;
         tRt.anchorMax = Vector2.one;
-        tRt.offsetMin = new Vector2(46f, 2f);
-        tRt.offsetMax = new Vector2(-14f, -2f);
+        tRt.offsetMin = new Vector2(12f, 2f);
+        tRt.offsetMax = new Vector2(-12f, -2f);
 
         TextMeshProUGUI quitTmp = txtObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) quitTmp.font = runtimeCrispFont;
         quitTmp.text = "WYJDŹ";
         quitTmp.fontSize = 14f;
         quitTmp.fontStyle = FontStyles.Bold;
-        quitTmp.characterSpacing = 1.6f;
         quitTmp.color = colTextPrimary;
-        quitTmp.alignment = TextAlignmentOptions.MidlineLeft;
-        quitTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        quitTmp.alignment = TextAlignmentOptions.Center;
         quitTmp.raycastTarget = false;
         SharpenSingleTMP(quitTmp);
-    }
-
-    private void CreateExitIconPart(Transform parent, string partName, Sprite sprite, Vector2 pos, Vector2 size, Color col)
-    {
-        GameObject go = new GameObject(partName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        go.transform.SetParent(parent, false);
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 0.5f);
-        rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-
-        Image img = go.GetComponent<Image>();
-        img.sprite = sprite;
-        img.color = col;
-        img.raycastTarget = false;
     }
 
     private void RefreshVolumeWidgetUI()
@@ -996,6 +982,11 @@ public class MusicPlayer : MonoBehaviour
             ignoreVolumeSliderCallback = true;
             volumeSliderUI.value = eff;
             ignoreVolumeSliderCallback = false;
+        }
+
+        if (volumeHandleRt != null)
+        {
+            volumeHandleRt.sizeDelta = new Vector2(14f, 14f);
         }
 
         if (volumeSliderFillImg != null)
@@ -1138,24 +1129,19 @@ public class MusicPlayer : MonoBehaviour
         );
     }
 
-    private void BuildReverseModeButton(Canvas rootCanvas)
+    private void BuildReverseModeButton(Transform parentTransform, Vector2 pos)
     {
-        if (rootCanvas == null || reverseToggleBtn != null) return;
+        if (parentTransform == null || reverseToggleBtn != null) return;
 
         GameObject btnObj = new GameObject("ReverseModeButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        btnObj.transform.SetParent(rootCanvas.transform, false);
+        btnObj.transform.SetParent(parentTransform, false);
 
         RectTransform rt = btnObj.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 0.5f);
-        rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-
-        Vector2 basePos = proceduralPlayBtnRt != null
-            ? proceduralPlayBtnRt.anchoredPosition + new Vector2(165f, 26f)
-            : new Vector2(165f, 106f + centralControlsOffsetY);
-
-        rt.anchoredPosition = basePos;
-        rt.sizeDelta = new Vector2(164f, 44f);
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(214f, 46f);
 
         ApplyGlassSurface(btnObj, colSurfaceDark, colBorderSubtle, true);
 
@@ -1165,12 +1151,12 @@ public class MusicPlayer : MonoBehaviour
         RectTransform tRt = txtObj.GetComponent<RectTransform>();
         tRt.anchorMin = Vector2.zero;
         tRt.anchorMax = Vector2.one;
-        tRt.offsetMin = new Vector2(10f, 2f);
-        tRt.offsetMax = new Vector2(-10f, -2f);
+        tRt.offsetMin = new Vector2(12f, 2f);
+        tRt.offsetMax = new Vector2(-12f, -2f);
 
         reverseToggleTmp = txtObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) reverseToggleTmp.font = runtimeCrispFont;
-        reverseToggleTmp.fontSize = 13f;
+        reverseToggleTmp.fontSize = 14.5f;
         reverseToggleTmp.fontStyle = FontStyles.Bold;
         reverseToggleTmp.alignment = TextAlignmentOptions.Center;
         reverseToggleTmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1215,7 +1201,7 @@ public class MusicPlayer : MonoBehaviour
         else
         {
             reverseToggleTmp.text = $"OD TYŁU (+{bonusPercent}%)";
-            reverseToggleTmp.color = colTextSecondary;
+            reverseToggleTmp.color = new Color(0.84f, 0.87f, 0.94f, 1f);
             if (bg != null) bg.color = colSurfaceDark;
         }
     }
@@ -1322,24 +1308,19 @@ public class MusicPlayer : MonoBehaviour
         );
     }
 
-    private void BuildEightBitModeButton(Canvas rootCanvas)
+    private void BuildEightBitModeButton(Transform parentTransform, Vector2 pos)
     {
-        if (rootCanvas == null || eightBitToggleBtn != null) return;
+        if (parentTransform == null || eightBitToggleBtn != null) return;
 
         GameObject btnObj = new GameObject("EightBitModeButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        btnObj.transform.SetParent(rootCanvas.transform, false);
+        btnObj.transform.SetParent(parentTransform, false);
 
         RectTransform rt = btnObj.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 0.5f);
-        rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-
-        Vector2 basePos = proceduralPlayBtnRt != null
-            ? proceduralPlayBtnRt.anchoredPosition + new Vector2(165f, -26f)
-            : new Vector2(165f, 54f + centralControlsOffsetY);
-
-        rt.anchoredPosition = basePos;
-        rt.sizeDelta = new Vector2(164f, 44f);
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(214f, 46f);
 
         ApplyGlassSurface(btnObj, colSurfaceDark, colBorderSubtle, true);
 
@@ -1349,12 +1330,12 @@ public class MusicPlayer : MonoBehaviour
         RectTransform tRt = txtObj.GetComponent<RectTransform>();
         tRt.anchorMin = Vector2.zero;
         tRt.anchorMax = Vector2.one;
-        tRt.offsetMin = new Vector2(10f, 2f);
-        tRt.offsetMax = new Vector2(-10f, -2f);
+        tRt.offsetMin = new Vector2(12f, 2f);
+        tRt.offsetMax = new Vector2(-12f, -2f);
 
         eightBitToggleTmp = txtObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) eightBitToggleTmp.font = runtimeCrispFont;
-        eightBitToggleTmp.fontSize = 13f;
+        eightBitToggleTmp.fontSize = 14.5f;
         eightBitToggleTmp.fontStyle = FontStyles.Bold;
         eightBitToggleTmp.alignment = TextAlignmentOptions.Center;
         eightBitToggleTmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1399,7 +1380,7 @@ public class MusicPlayer : MonoBehaviour
         else
         {
             eightBitToggleTmp.text = $"8-BIT (+{bonusPercent}%)";
-            eightBitToggleTmp.color = colTextSecondary;
+            eightBitToggleTmp.color = new Color(0.84f, 0.87f, 0.94f, 1f);
             if (bg != null) bg.color = colSurfaceDark;
         }
     }
@@ -1506,22 +1487,21 @@ public class MusicPlayer : MonoBehaviour
         }
     }
 
-    private void BuildStatsTriggerAndModal(Canvas rootCanvas)
+    private void BuildStatsTriggerAndModal(Canvas rootCanvas, Transform cardParent)
     {
-        if (rootCanvas == null || statsModalBackdropObj != null) return;
+        if (rootCanvas == null || cardParent == null || statsModalBackdropObj != null) return;
 
-        // 1. Przycisk "STATYSTYKI" w prawym górnym rogu (symetrycznie do menu playlisty)
         GameObject trigObj = new GameObject("StatsTriggerButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        trigObj.transform.SetParent(rootCanvas.transform, false);
+        trigObj.transform.SetParent(cardParent, false);
 
         RectTransform trigRt = trigObj.GetComponent<RectTransform>();
         trigRt.anchorMin = new Vector2(1f, 1f);
         trigRt.anchorMax = new Vector2(1f, 1f);
         trigRt.pivot = new Vector2(1f, 1f);
-        trigRt.anchoredPosition = new Vector2(-44f, -68f);
-        trigRt.sizeDelta = new Vector2(214f, 64f);
+        trigRt.anchoredPosition = new Vector2(-INNER_PAD, -26f);
+        trigRt.sizeDelta = new Vector2(216f, 68f);
 
-        ApplyGlassSurface(trigObj, colSurfaceDark, new Color(1f, 1f, 1f, 0.14f), false);
+        ApplyGlassSurface(trigObj, colSurfaceDark, colBorderSubtle, false);
 
         Button trigBtn = trigObj.GetComponent<Button>();
         ColorBlock cb = trigBtn.colors;
@@ -1533,7 +1513,6 @@ public class MusicPlayer : MonoBehaviour
         trigBtn.colors = cb;
         trigBtn.onClick.AddListener(ToggleStatsModal);
 
-        // Ikona 3 słupków wykresu wewnątrz przycisku
         GameObject iconHolder = new GameObject("StatsBarsIcon", typeof(RectTransform));
         iconHolder.transform.SetParent(trigObj.transform, false);
         RectTransform ihRt = iconHolder.GetComponent<RectTransform>();
@@ -1588,7 +1567,6 @@ public class MusicPlayer : MonoBehaviour
         trigTmp.raycastTarget = false;
         SharpenSingleTMP(trigTmp);
 
-        // 2. Pełnoekranowe przyciemnione tło
         statsModalBackdropObj = new GameObject("StatsModalBackdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
         statsModalBackdropObj.transform.SetParent(rootCanvas.transform, false);
 
@@ -1605,7 +1583,6 @@ public class MusicPlayer : MonoBehaviour
         bdCloseBtn.transition = Selectable.Transition.None;
         bdCloseBtn.onClick.AddListener(() => SetStatsModalOpen(false));
 
-        // 3. Główna karta modalna
         GameObject cardObj = new GameObject("StatsModalCard", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         cardObj.transform.SetParent(statsModalBackdropObj.transform, false);
 
@@ -1618,7 +1595,6 @@ public class MusicPlayer : MonoBehaviour
 
         ApplyGlassSurface(cardObj, new Color(0.075f, 0.086f, 0.132f, 0.99f), new Color(1f, 1f, 1f, 0.16f), false);
 
-        // Nagłówek okna statystyk
         GameObject headerObj = new GameObject("ModalTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         headerObj.transform.SetParent(statsModalCardRt, false);
         RectTransform hRt = headerObj.GetComponent<RectTransform>();
@@ -1639,7 +1615,6 @@ public class MusicPlayer : MonoBehaviour
         modalTitleTmp.raycastTarget = false;
         SharpenSingleTMP(modalTitleTmp);
 
-        // Przycisk Resetuj statystyki
         GameObject resetObj = new GameObject("ResetStatsButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
         resetObj.transform.SetParent(statsModalCardRt, false);
         RectTransform rRt = resetObj.GetComponent<RectTransform>();
@@ -1672,10 +1647,8 @@ public class MusicPlayer : MonoBehaviour
         statsResetBtnTmp.raycastTarget = false;
         SharpenSingleTMP(statsResetBtnTmp);
 
-        Button resetBtn = resetObj.GetComponent<Button>();
-        resetBtn.onClick.AddListener(OnResetStatsButtonClicked);
+        resetObj.GetComponent<Button>().onClick.AddListener(OnResetStatsButtonClicked);
 
-        // Przycisk Zamknij (X)
         GameObject closeObj = new GameObject("CloseModalButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
         closeObj.transform.SetParent(statsModalCardRt, false);
         RectTransform cRt = closeObj.GetComponent<RectTransform>();
@@ -1709,7 +1682,6 @@ public class MusicPlayer : MonoBehaviour
 
         closeObj.GetComponent<Button>().onClick.AddListener(() => SetStatsModalOpen(false));
 
-        // 4. Siatka 6 kafelków metryk (3 kolumny x 2 wiersze)
         statsMetricValueTmps.Clear();
         statsMetricSubTmps.Clear();
 
@@ -1811,7 +1783,6 @@ public class MusicPlayer : MonoBehaviour
             statsMetricSubTmps.Add(sTmp);
         }
 
-        // 5. Rozkład trafień (paski dla 0.1s, 1s, 3s, 5s, 10s)
         GameObject distTitleObj = new GameObject("DistributionHeader", typeof(RectTransform), typeof(TextMeshProUGUI));
         distTitleObj.transform.SetParent(statsModalCardRt, false);
         RectTransform dtRt = distTitleObj.GetComponent<RectTransform>();
@@ -1919,7 +1890,6 @@ public class MusicPlayer : MonoBehaviour
             statsAttemptCountTmps.Add(clTmp);
         }
 
-        // 6. Sekcja Odznak / Osiągnięć (4 odznaki)
         GameObject badgeHeaderObj = new GameObject("BadgesHeader", typeof(RectTransform), typeof(TextMeshProUGUI));
         badgeHeaderObj.transform.SetParent(statsModalCardRt, false);
         RectTransform bhRt = badgeHeaderObj.GetComponent<RectTransform>();
@@ -2047,21 +2017,17 @@ public class MusicPlayer : MonoBehaviour
         int wonCount = playerStats.totalGamesWon;
         float winRate = played > 0 ? (wonCount * 100f / played) : 0f;
 
-        // 0: Rozegrane
         statsMetricValueTmps[0].text = played.ToString();
         statsMetricSubTmps[0].text = $"{wonCount} odgadniętych · {Mathf.Max(0, played - wonCount)} pominiętych";
 
-        // 1: Skuteczność
         statsMetricValueTmps[1].text = $"{winRate:0.#}%";
         statsMetricValueTmps[1].color = winRate >= 60f ? correctColor : (winRate >= 35f ? partialColor : colTextPrimary);
         statsMetricSubTmps[1].text = played > 0 ? "trafionych utworów" : "zagraj pierwszą rundę";
 
-        // 2: Rekord serii
         statsMetricValueTmps[2].text = $"{playerStats.bestStreak}x";
         statsMetricValueTmps[2].color = new Color(0.65f, 0.58f, 1.00f, 1f);
         statsMetricSubTmps[2].text = $"obecna seria: {currentStreak}x";
 
-        // 3: Najszybszy strzał
         if (playerStats.fastestGuessSeconds >= 0f)
         {
             statsMetricValueTmps[3].text = $"{playerStats.fastestGuessSeconds:0.#} s";
@@ -2077,7 +2043,6 @@ public class MusicPlayer : MonoBehaviour
             statsMetricSubTmps[3].text = "brak odgadnięć";
         }
 
-        // 4: Ulubiona playlista
         PlaylistStatEntry favPl = null;
         for (int i = 0; i < playerStats.playlistCounts.Count; i++)
         {
@@ -2095,12 +2060,10 @@ public class MusicPlayer : MonoBehaviour
             statsMetricSubTmps[4].text = "aktywna playlista";
         }
 
-        // 5: Suma punktów
         statsMetricValueTmps[5].text = playerStats.totalScoreAccumulated.ToString("N0", CultureInfo.InvariantCulture).Replace(',', ' ');
         statsMetricValueTmps[5].color = partialColor;
         statsMetricSubTmps[5].text = $"rekord sesji: {highScore} pkt";
 
-        // Rozkład prób
         int maxAttemptWins = 1;
         for (int i = 0; i < playerStats.winsByAttempt.Length; i++)
         {
@@ -2117,7 +2080,6 @@ public class MusicPlayer : MonoBehaviour
             statsAttemptCountTmps[i].color = c > 0 ? colTextPrimary : colTextSecondary;
         }
 
-        // Odznaki
         bool sniperUnlocked = playerStats.winsByAttempt.Length > 0 && playerStats.winsByAttempt[0] > 0;
         bool streak5Unlocked = playerStats.bestStreak >= 5;
         bool reverseUnlocked = playerStats.reverseWins >= 5;
@@ -2152,7 +2114,7 @@ public class MusicPlayer : MonoBehaviour
     }
 
     // =========================================================================
-    // INICJALIZACJA I MENU WYBORU PLAYLISTY (Z OKŁADKAMI Z DEEZERA)
+    // INICJALIZACJA I MENU WYBORU PLAYLISTY
     // =========================================================================
 
     private bool IsExcludedPlaylistTitle(string title)
@@ -2206,7 +2168,7 @@ public class MusicPlayer : MonoBehaviour
         if (key.Contains("rock"))
             return new Color(0.95f, 0.40f, 0.22f, 1f);
         if (key.Contains("polskirap") || key.Contains("polski rap"))
-            return new Color(0.80f, 0.20f, 0.22f, 1f);
+            return new Color(0.84f, 0.16f, 0.28f, 1f);
 
         int hash = Mathf.Abs(key.GetHashCode());
         float hue = (hash % 360) / 360f;
@@ -2309,19 +2271,18 @@ public class MusicPlayer : MonoBehaviour
         downloadingPlaylistCoverIds.Remove(playlistId);
     }
 
-    private void BuildPlaylistSelectorMenu(Canvas rootCanvas)
+    private void BuildPlaylistSelectorMenu(Transform parentTransform)
     {
-        if (rootCanvas == null) return;
+        if (parentTransform == null) return;
 
         GameObject rootObj = new GameObject("PlaylistSelectorRoot", typeof(RectTransform));
-        rootObj.transform.SetParent(rootCanvas.transform, false);
+        rootObj.transform.SetParent(parentTransform, false);
 
         playlistMenuRootRt = rootObj.GetComponent<RectTransform>();
         playlistMenuRootRt.anchorMin = new Vector2(0f, 1f);
         playlistMenuRootRt.anchorMax = new Vector2(0f, 1f);
         playlistMenuRootRt.pivot = new Vector2(0f, 1f);
-        playlistMenuRootRt.sizeDelta = new Vector2(348f, 74f);
-        ApplyPlaylistMenuTransform();
+        playlistMenuRootRt.sizeDelta = new Vector2(PLAYLIST_BASE_WIDTH, 68f);
 
         GameObject btnObj = new GameObject("PlaylistTriggerButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
         btnObj.transform.SetParent(playlistMenuRootRt, false);
@@ -2331,9 +2292,9 @@ public class MusicPlayer : MonoBehaviour
         btnRt.anchorMax = new Vector2(1f, 1f);
         btnRt.pivot = new Vector2(0.5f, 1f);
         btnRt.anchoredPosition = Vector2.zero;
-        btnRt.sizeDelta = new Vector2(0f, 74f);
+        btnRt.sizeDelta = new Vector2(0f, 68f);
 
-        ApplyGlassSurface(btnObj, colSurfaceDark, new Color(1f, 1f, 1f, 0.14f), false);
+        ApplyGlassSurface(btnObj, colSurfaceDark, colBorderSubtle, false);
 
         Button triggerBtn = btnObj.GetComponent<Button>();
         ColorBlock cb = triggerBtn.colors;
@@ -2351,8 +2312,8 @@ public class MusicPlayer : MonoBehaviour
         badgeRt.anchorMin = new Vector2(0f, 0.5f);
         badgeRt.anchorMax = new Vector2(0f, 0.5f);
         badgeRt.pivot = new Vector2(0f, 0.5f);
-        badgeRt.anchoredPosition = new Vector2(14f, 0f);
-        badgeRt.sizeDelta = new Vector2(48f, 48f);
+        badgeRt.anchoredPosition = new Vector2(12f, 0f);
+        badgeRt.sizeDelta = new Vector2(44f, 44f);
 
         playlistButtonBadgeImg = badgeObj.GetComponent<Image>();
         playlistButtonBadgeImg.sprite = roundedSmallFillSprite;
@@ -2384,7 +2345,7 @@ public class MusicPlayer : MonoBehaviour
         playlistButtonBadgeTmp = badgeTxtObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) playlistButtonBadgeTmp.font = runtimeCrispFont;
         playlistButtonBadgeTmp.text = "♪";
-        playlistButtonBadgeTmp.fontSize = 22f;
+        playlistButtonBadgeTmp.fontSize = 20f;
         playlistButtonBadgeTmp.fontStyle = FontStyles.Bold;
         playlistButtonBadgeTmp.color = Color.white;
         playlistButtonBadgeTmp.alignment = TextAlignmentOptions.Center;
@@ -2396,12 +2357,12 @@ public class MusicPlayer : MonoBehaviour
         RectTransform lblRt = labelObj.GetComponent<RectTransform>();
         lblRt.anchorMin = Vector2.zero;
         lblRt.anchorMax = Vector2.one;
-        lblRt.offsetMin = new Vector2(76f, 6f);
-        lblRt.offsetMax = new Vector2(-42f, -6f);
+        lblRt.offsetMin = new Vector2(66f, 6f);
+        lblRt.offsetMax = new Vector2(-34f, -6f);
 
         playlistButtonLabelTmp = labelObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) playlistButtonLabelTmp.font = runtimeCrispFont;
-        playlistButtonLabelTmp.fontSize = 18.5f;
+        playlistButtonLabelTmp.fontSize = 17f;
         playlistButtonLabelTmp.color = colTextPrimary;
         playlistButtonLabelTmp.alignment = TextAlignmentOptions.MidlineLeft;
         playlistButtonLabelTmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -2416,8 +2377,8 @@ public class MusicPlayer : MonoBehaviour
         playlistButtonChevronRt.anchorMin = new Vector2(1f, 0.5f);
         playlistButtonChevronRt.anchorMax = new Vector2(1f, 0.5f);
         playlistButtonChevronRt.pivot = new Vector2(0.5f, 0.5f);
-        playlistButtonChevronRt.anchoredPosition = new Vector2(-24f, 0f);
-        playlistButtonChevronRt.sizeDelta = new Vector2(18f, 18f);
+        playlistButtonChevronRt.anchoredPosition = new Vector2(-18f, 0f);
+        playlistButtonChevronRt.sizeDelta = new Vector2(16f, 16f);
 
         Image chevImg = chevObj.GetComponent<Image>();
         chevImg.sprite = chevronDownSprite;
@@ -2429,10 +2390,10 @@ public class MusicPlayer : MonoBehaviour
 
         playlistDropdownPanelRt = playlistDropdownPanel.GetComponent<RectTransform>();
         playlistDropdownPanelRt.anchorMin = new Vector2(0f, 1f);
-        playlistDropdownPanelRt.anchorMax = new Vector2(1f, 1f);
-        playlistDropdownPanelRt.pivot = new Vector2(0.5f, 1f);
-        playlistDropdownPanelRt.anchoredPosition = new Vector2(0f, -82f);
-        playlistDropdownPanelRt.sizeDelta = new Vector2(0f, 320f);
+        playlistDropdownPanelRt.anchorMax = new Vector2(0f, 1f);
+        playlistDropdownPanelRt.pivot = new Vector2(0f, 1f);
+        playlistDropdownPanelRt.anchoredPosition = new Vector2(0f, -76f);
+        playlistDropdownPanelRt.sizeDelta = new Vector2(320f, 320f);
 
         ApplyGlassSurface(playlistDropdownPanel, new Color(0.085f, 0.098f, 0.145f, 0.99f), new Color(1f, 1f, 1f, 0.16f), false);
 
@@ -2510,6 +2471,7 @@ public class MusicPlayer : MonoBehaviour
         playlistDropdownScrollRect.verticalScrollbar = sb;
         playlistDropdownScrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
+        ApplyPlaylistMenuTransform();
         RefreshPlaylistSelectorUI();
         SetPlaylistDropdownOpen(false);
     }
@@ -2518,7 +2480,7 @@ public class MusicPlayer : MonoBehaviour
     {
         if (playlistButtonLabelTmp != null)
         {
-            playlistButtonLabelTmp.text = $"<size=70%><color=#7D8599>PLAYLISTA</color></size>\n<b>{targetPlaylistName}</b>";
+            playlistButtonLabelTmp.text = $"<size=72%><color=#7D8599>PLAYLISTA</color></size>\n<b>{targetPlaylistName}</b>";
         }
 
         Texture2D selectedCoverTex = GetCachedPlaylistCover(targetPlaylistName);
@@ -2544,7 +2506,7 @@ public class MusicPlayer : MonoBehaviour
             Destroy(playlistDropdownContentRt.GetChild(i).gameObject);
         }
 
-        float rowHeight = 62f;
+        float rowHeight = 60f;
         int renderedCount = 0;
 
         for (int i = 0; i < availablePlaylists.Count; i++)
@@ -2592,7 +2554,7 @@ public class MusicPlayer : MonoBehaviour
                 mcRt.anchorMax = new Vector2(0f, 0.5f);
                 mcRt.pivot = new Vector2(0f, 0.5f);
                 mcRt.anchoredPosition = new Vector2(11f, 0f);
-                mcRt.sizeDelta = new Vector2(44f, 44f);
+                mcRt.sizeDelta = new Vector2(42f, 42f);
 
                 RawImage mcRaw = miniCoverObj.GetComponent<RawImage>();
                 mcRaw.texture = rowCoverTex;
@@ -2608,7 +2570,7 @@ public class MusicPlayer : MonoBehaviour
                 mbRt.anchorMax = new Vector2(0f, 0.5f);
                 mbRt.pivot = new Vector2(0f, 0.5f);
                 mbRt.anchoredPosition = new Vector2(11f, 0f);
-                mbRt.sizeDelta = new Vector2(44f, 44f);
+                mbRt.sizeDelta = new Vector2(42f, 42f);
 
                 Image mbImg = miniBadgeObj.GetComponent<Image>();
                 mbImg.sprite = roundedSmallFillSprite;
@@ -2622,8 +2584,8 @@ public class MusicPlayer : MonoBehaviour
             RectTransform tRt = txtObj.GetComponent<RectTransform>();
             tRt.anchorMin = Vector2.zero;
             tRt.anchorMax = Vector2.one;
-            tRt.offsetMin = new Vector2(66f, 4f);
-            tRt.offsetMax = new Vector2(-32f, -4f);
+            tRt.offsetMin = new Vector2(64f, 4f);
+            tRt.offsetMax = new Vector2(-30f, -4f);
 
             string subtitle = "od Ponutce";
             if (cachedUserPlaylists.TryGetValue(plName.Trim(), out DeezerPlaylistInfo plInfo))
@@ -2635,7 +2597,7 @@ public class MusicPlayer : MonoBehaviour
             TextMeshProUGUI optTmp = txtObj.GetComponent<TextMeshProUGUI>();
             if (runtimeCrispFont != null) optTmp.font = runtimeCrispFont;
             optTmp.text = $"<b>{plName}</b>\n<size=76%><color=#8E96AA>{subtitle}</color></size>";
-            optTmp.fontSize = 16.5f;
+            optTmp.fontSize = 16f;
             optTmp.color = colTextPrimary;
             optTmp.alignment = TextAlignmentOptions.MidlineLeft;
             optTmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -2666,7 +2628,7 @@ public class MusicPlayer : MonoBehaviour
         {
             int visibleRows = Mathf.Clamp(renderedCount, 1, 6);
             float panelH = visibleRows * rowHeight + Mathf.Max(0, visibleRows - 1) * 6f + 16f;
-            playlistDropdownPanelRt.sizeDelta = new Vector2(0f, panelH);
+            playlistDropdownPanelRt.sizeDelta = new Vector2(320f, panelH);
         }
 
         Canvas.ForceUpdateCanvases();
@@ -2873,9 +2835,9 @@ public class MusicPlayer : MonoBehaviour
 
     private void GenerateProceduralUISprites()
     {
-        roundedCardFillSprite = CreateRoundedRectSprite(64, 14f, 0f, false);
-        roundedCardBorderSprite = CreateRoundedRectSprite(64, 14f, 1.5f, true);
-        roundedSmallFillSprite = CreateRoundedRectSprite(48, 9f, 0f, false);
+        roundedCardFillSprite = CreateRoundedRectSprite(64, 16f, 0f, false);
+        roundedCardBorderSprite = CreateRoundedRectSprite(64, 16f, 1.5f, true);
+        roundedSmallFillSprite = CreateRoundedRectSprite(48, 10f, 0f, false);
         pillFillSprite = CreateRoundedRectSprite(48, 24f, 0f, false);
         pillBorderSprite = CreateRoundedRectSprite(48, 24f, 1.4f, true);
         circleFillSprite = CreateCircleSprite(128, 0f, false);
@@ -2889,6 +2851,47 @@ public class MusicPlayer : MonoBehaviour
         shootingStarSprite = CreateShootingStarSprite(160, 18);
         fairyWireSprite = CreateFairyWireSprite(512, 52);
         loadingArcSprite = CreateLoadingArcSprite(128, 8.5f);
+        refreshArrowSprite = CreateRefreshArrowSprite(96);
+    }
+
+    private Sprite CreateRefreshArrowSprite(int size)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+
+        float half = size * 0.5f;
+        float radius = size * 0.31f;
+        float halfThick = size * 0.055f;
+
+        Vector2 tip = new Vector2(half + radius * Mathf.Cos(38f * Mathf.Deg2Rad), half + radius * Mathf.Sin(38f * Mathf.Deg2Rad));
+        Vector2 p0 = tip + new Vector2(size * 0.06f, size * 0.14f);
+        Vector2 p1 = tip + new Vector2(-size * 0.16f, size * 0.05f);
+        Vector2 p2 = tip + new Vector2(size * 0.05f, -size * 0.12f);
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float px = (x + 0.5f) - half;
+                float py = (y + 0.5f) - half;
+                float dist = Mathf.Sqrt(px * px + py * py);
+                float ringAlpha = Mathf.Clamp01(1.1f - Mathf.Max(0f, Mathf.Abs(dist - radius) - halfThick));
+
+                float deg = Mathf.Atan2(py, px) * Mathf.Rad2Deg;
+                if (deg < 0f) deg += 360f;
+                bool inGap = (deg > 38f && deg < 105f);
+                if (inGap) ringAlpha = 0f;
+
+                float triDist = SdTriangle(new Vector2(x + 0.5f, y + 0.5f), p0, p1, p2) - 0.8f;
+                float arrowAlpha = Mathf.Clamp01(0.5f - triDist);
+
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Max(ringAlpha, arrowAlpha))));
+            }
+        }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
     }
 
     private Sprite CreateLoadingArcSprite(int size, float thickness)
@@ -2957,9 +2960,8 @@ public class MusicPlayer : MonoBehaviour
         tex.wrapMode = TextureWrapMode.Clamp;
         tex.filterMode = FilterMode.Bilinear;
 
-        Color topCenterCol = new Color(0.072f, 0.084f, 0.145f, 1f);
-        Color midCol = new Color(0.045f, 0.052f, 0.078f, 1f);
-        Color edgeVoidCol = new Color(0.026f, 0.030f, 0.048f, 1f);
+        Color topCenterCol = new Color(0.055f, 0.064f, 0.105f, 1f);
+        Color edgeVoidCol = new Color(0.025f, 0.028f, 0.044f, 1f);
 
         for (int y = 0; y < size; y++)
         {
@@ -2967,21 +2969,11 @@ public class MusicPlayer : MonoBehaviour
             for (int x = 0; x < size; x++)
             {
                 float nx = (float)x / (size - 1);
-
-                Color vertGrad = Color.Lerp(edgeVoidCol, topCenterCol, Mathf.Pow(ny, 0.85f));
-                Color baseCol = Color.Lerp(midCol, vertGrad, 0.72f);
-
                 float dx = (nx - 0.5f) * 2f;
-                float dy = (ny - 0.62f) * 1.6f;
+                float dy = (ny - 0.55f) * 1.6f;
                 float radialDist = Mathf.Clamp01(Mathf.Sqrt(dx * dx * 0.75f + dy * dy * 0.65f));
-                Color finalCol = Color.Lerp(baseCol, edgeVoidCol, Mathf.Pow(radialDist, 1.7f) * 0.68f);
-
-                float dither = (((x * 73 + y * 151) % 17) / 17f - 0.5f) * 0.004f;
-                finalCol.r = Mathf.Clamp01(finalCol.r + dither);
-                finalCol.g = Mathf.Clamp01(finalCol.g + dither);
-                finalCol.b = Mathf.Clamp01(finalCol.b + dither);
+                Color finalCol = Color.Lerp(topCenterCol, edgeVoidCol, Mathf.Pow(radialDist, 1.5f));
                 finalCol.a = 1f;
-
                 tex.SetPixel(x, y, finalCol);
             }
         }
@@ -2997,9 +2989,9 @@ public class MusicPlayer : MonoBehaviour
         tex.wrapMode = TextureWrapMode.Clamp;
         tex.filterMode = FilterMode.Bilinear;
 
-        Color cStart = new Color(0.18f, 0.82f, 1.00f, 1f);
-        Color cMid = new Color(0.58f, 0.34f, 1.00f, 1f);
-        Color cEnd = new Color(0.98f, 0.26f, 0.64f, 1f);
+        Color cStart = new Color(0.24f, 0.76f, 0.98f, 1f);
+        Color cMid = new Color(0.56f, 0.36f, 1.00f, 1f);
+        Color cEnd = new Color(0.95f, 0.28f, 0.65f, 1f);
 
         for (int x = 0; x < width; x++)
         {
@@ -3010,7 +3002,7 @@ public class MusicPlayer : MonoBehaviour
 
             for (int y = 0; y < height; y++)
             {
-                float verticalHighlight = Mathf.Lerp(0.92f, 1.08f, (float)y / (height - 1));
+                float verticalHighlight = Mathf.Lerp(0.94f, 1.06f, (float)y / (height - 1));
                 Color px = new Color(
                     Mathf.Clamp01(rowColor.r * verticalHighlight),
                     Mathf.Clamp01(rowColor.g * verticalHighlight),
@@ -3058,7 +3050,7 @@ public class MusicPlayer : MonoBehaviour
                     alpha = Mathf.Clamp01(0.5f - dist);
                 }
 
-                float shade = borderOnly ? 1f : Mathf.Lerp(0.92f, 1.04f, (float)y / size);
+                float shade = borderOnly ? 1f : Mathf.Lerp(0.95f, 1.03f, (float)y / size);
                 tex.SetPixel(x, y, new Color(shade, shade, shade, alpha));
             }
         }
@@ -3286,7 +3278,7 @@ public class MusicPlayer : MonoBehaviour
                 runtimeCrispFont = TMP_FontAsset.CreateFontAsset(osFont, 64, 6, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic);
                 if (runtimeCrispFont != null && runtimeCrispFont.material != null)
                 {
-                    runtimeCrispFont.TryAddCharacters("AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻaąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż0123456789!@#$%^&*()-_=+[]{};:'\",.<>/?♪—•→✓✕↺★");
+                    runtimeCrispFont.TryAddCharacters("AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻaąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż0123456789!@#$%^&*()-_=+[]{};:'\",.<>/?♪—–…•·→✓✕★×");
                 }
             }
         }
@@ -3352,7 +3344,7 @@ public class MusicPlayer : MonoBehaviour
     }
 
     // =========================================================================
-    // SZAFA GRAJĄCA (HISTORIA OSTATNICH UTWORÓW - SYMETRYCZNIE DO OKŁADKI)
+    // SZAFA GRAJĄCA (OPCJONALNA)
     // =========================================================================
 
     private void CreateJukeboxHistoryUI()
@@ -3362,54 +3354,26 @@ public class MusicPlayer : MonoBehaviour
             rootCanvas = guessInputField.GetComponentInParent<Canvas>();
         if (rootCanvas == null) return;
 
-        Transform parentToUse = coverFrameObj != null
-            ? coverFrameObj.transform.parent
-            : (guessInputField != null ? guessInputField.transform.parent : rootCanvas.transform);
-
-        float cardWidth = 318f;
-        if (coverFrameObj != null)
-        {
-            RectTransform frameRt = coverFrameObj.GetComponent<RectTransform>();
-            if (frameRt.rect.width > 120f)
-                cardWidth = Mathf.Clamp(frameRt.rect.width, 300f, 360f);
-        }
-
+        float cardWidth = 310f;
         jukeboxPanelObj = new GameObject("JukeboxHistoryPanel", typeof(RectTransform), typeof(VerticalLayoutGroup));
-        jukeboxPanelObj.transform.SetParent(parentToUse, false);
+        jukeboxPanelObj.transform.SetParent(rootCanvas.transform, false);
 
         float cardHeight = 68f;
         float totalHeight = 30f + maxHistoryItems * (cardHeight + 8f);
 
         RectTransform panelRt = jukeboxPanelObj.GetComponent<RectTransform>();
+        panelRt.anchorMin = new Vector2(0f, 0.5f);
+        panelRt.anchorMax = new Vector2(0f, 0.5f);
+        panelRt.pivot = new Vector2(0f, 0.5f);
+        panelRt.anchoredPosition = new Vector2(32f + jukeboxOffset.x, jukeboxOffset.y);
         panelRt.sizeDelta = new Vector2(cardWidth, totalHeight);
         panelRt.localScale = Vector3.one * jukeboxScale;
 
-        PositionJukeboxSymmetricalToCover();
-
         VerticalLayoutGroup vlg = jukeboxPanelObj.GetComponent<VerticalLayoutGroup>();
-        vlg.padding = new RectOffset(0, 0, 0, 0);
         vlg.spacing = 8f;
-        vlg.childAlignment = TextAnchor.UpperLeft;
         vlg.childControlWidth = true;
         vlg.childControlHeight = false;
         vlg.childForceExpandWidth = true;
-        vlg.childForceExpandHeight = false;
-
-        GameObject headerObj = new GameObject("Header", typeof(RectTransform), typeof(TextMeshProUGUI));
-        headerObj.transform.SetParent(jukeboxPanelObj.transform, false);
-        RectTransform headerRt = headerObj.GetComponent<RectTransform>();
-        headerRt.sizeDelta = new Vector2(cardWidth, 22f);
-
-        TextMeshProUGUI headerTmp = headerObj.GetComponent<TextMeshProUGUI>();
-        if (runtimeCrispFont != null) headerTmp.font = runtimeCrispFont;
-        headerTmp.text = "<color=#B4BCD0>OSTATNIE UTWORY</color>  <size=82%><color=#687086>kliknij, aby otworzyć</color></size>";
-        headerTmp.fontSize = 12.5f;
-        headerTmp.fontStyle = FontStyles.Bold;
-        headerTmp.characterSpacing = 2.2f;
-        headerTmp.alignment = TextAlignmentOptions.BottomLeft;
-        headerTmp.textWrappingMode = TextWrappingModes.NoWrap;
-        headerTmp.raycastTarget = false;
-        SharpenSingleTMP(headerTmp);
 
         for (int i = 0; i < maxHistoryItems; i++)
         {
@@ -3421,15 +3385,7 @@ public class MusicPlayer : MonoBehaviour
             cardRt.sizeDelta = new Vector2(cardWidth, cardHeight);
 
             Image cardBorder = ApplyGlassSurface(cardObj, colSurfaceDark, colBorderSubtle, false);
-
             Button cardBtn = cardObj.GetComponent<Button>();
-            ColorBlock cb = cardBtn.colors;
-            cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.22f, 1.24f, 1.32f, 1f);
-            cb.pressedColor = new Color(0.88f, 0.90f, 0.96f, 1f);
-            cb.fadeDuration = 0.08f;
-            cardBtn.colors = cb;
-
             cardBtn.onClick.AddListener(() => OnHistoryCardClicked(slotIndex));
 
             GameObject pillObj = new GameObject("StatusPill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -3443,12 +3399,9 @@ public class MusicPlayer : MonoBehaviour
             Image pillImg = pillObj.GetComponent<Image>();
             pillImg.sprite = pillFillSprite;
             pillImg.type = Image.Type.Sliced;
-            pillImg.color = correctColor;
-            pillImg.raycastTarget = false;
 
             GameObject coverObj = new GameObject("MiniCover", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             coverObj.transform.SetParent(cardObj.transform, false);
-
             RectTransform coverRt = coverObj.GetComponent<RectTransform>();
             coverRt.anchorMin = new Vector2(0f, 0.5f);
             coverRt.anchorMax = new Vector2(0f, 0.5f);
@@ -3456,13 +3409,8 @@ public class MusicPlayer : MonoBehaviour
             coverRt.anchoredPosition = new Vector2(16f, 0f);
             coverRt.sizeDelta = new Vector2(48f, 48f);
 
-            RawImage miniRaw = coverObj.GetComponent<RawImage>();
-            miniRaw.color = Color.white;
-            miniRaw.raycastTarget = false;
-
             GameObject textObj = new GameObject("InfoText", typeof(RectTransform), typeof(TextMeshProUGUI));
             textObj.transform.SetParent(cardObj.transform, false);
-
             RectTransform textRt = textObj.GetComponent<RectTransform>();
             textRt.anchorMin = Vector2.zero;
             textRt.anchorMax = Vector2.one;
@@ -3474,66 +3422,29 @@ public class MusicPlayer : MonoBehaviour
             infoTmp.fontSize = 14f;
             infoTmp.color = colTextPrimary;
             infoTmp.alignment = TextAlignmentOptions.MidlineLeft;
-            infoTmp.textWrappingMode = TextWrappingModes.NoWrap;
-            infoTmp.overflowMode = TextOverflowModes.Ellipsis;
             infoTmp.richText = true;
-            infoTmp.raycastTarget = false;
             SharpenSingleTMP(infoTmp);
 
-            HistorySlotUI slot = new HistorySlotUI
+            cardObj.SetActive(false);
+            historySlots.Add(new HistorySlotUI
             {
                 rootObj = cardObj,
-                coverImg = miniRaw,
+                coverImg = coverObj.GetComponent<RawImage>(),
                 infoText = infoTmp,
                 borderImg = cardBorder,
                 statusPillImg = pillImg,
                 openUrlBtn = cardBtn
-            };
-
-            cardObj.SetActive(false);
-            historySlots.Add(slot);
+            });
         }
 
         jukeboxPanelObj.SetActive(false);
     }
 
-    private void PositionJukeboxSymmetricalToCover()
-    {
-        if (jukeboxPanelObj == null) return;
-
-        RectTransform panelRt = jukeboxPanelObj.GetComponent<RectTransform>();
-        panelRt.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRt.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRt.pivot = new Vector2(0.5f, 1f);
-
-        if (coverFrameObj != null)
-        {
-            RectTransform frameRt = coverFrameObj.GetComponent<RectTransform>();
-            RectTransform parentRt = panelRt.parent as RectTransform;
-
-            if (parentRt != null)
-            {
-                Vector3 frameWorldCenter = frameRt.TransformPoint(frameRt.rect.center);
-                Vector3 frameLocalInParent = parentRt.InverseTransformPoint(frameWorldCenter);
-
-                float mirroredCenterX = -frameLocalInParent.x;
-                float coverTopY = frameLocalInParent.y + (frameRt.rect.height * frameRt.localScale.y * 0.5f);
-
-                panelRt.anchoredPosition = new Vector2(mirroredCenterX + jukeboxOffset.x, coverTopY + 30f + jukeboxOffset.y);
-                return;
-            }
-        }
-
-        panelRt.anchoredPosition = new Vector2(-600f + jukeboxOffset.x, 220f + jukeboxOffset.y);
-    }
-
     private void RecordCurrentSongToHistory(bool wasWon, int pointsEarned)
     {
-        if (string.IsNullOrEmpty(rawSongTitle) && string.IsNullOrEmpty(rawArtistName))
-            return;
-
-        if (songHistory.Count > 0 && songHistory[0].trackId == currentTrackId && currentTrackId > 0)
-            return;
+        if (!showJukeboxHistory) return;
+        if (string.IsNullOrEmpty(rawSongTitle) && string.IsNullOrEmpty(rawArtistName)) return;
+        if (songHistory.Count > 0 && songHistory[0].trackId == currentTrackId && currentTrackId > 0) return;
 
         PlayedSongRecord record = new PlayedSongRecord
         {
@@ -3547,20 +3458,9 @@ public class MusicPlayer : MonoBehaviour
         };
 
         songHistory.Insert(0, record);
-
         while (songHistory.Count > maxHistoryItems)
         {
-            PlayedSongRecord oldest = songHistory[songHistory.Count - 1];
             songHistory.RemoveAt(songHistory.Count - 1);
-
-            if (oldest.coverTexture != null && oldest.coverTexture != currentFullCoverTex)
-            {
-                bool stillUsed = songHistory.Exists(r => r.coverTexture == oldest.coverTexture);
-                if (!stillUsed)
-                {
-                    Destroy(oldest.coverTexture);
-                }
-            }
         }
 
         RefreshJukeboxHistoryUI();
@@ -3568,16 +3468,8 @@ public class MusicPlayer : MonoBehaviour
 
     private void RefreshJukeboxHistoryUI()
     {
-        if (jukeboxPanelObj == null || historySlots.Count == 0) return;
-
-        if (songHistory.Count == 0)
-        {
-            jukeboxPanelObj.SetActive(false);
-            return;
-        }
-
-        PositionJukeboxSymmetricalToCover();
-        jukeboxPanelObj.SetActive(true);
+        if (!showJukeboxHistory || jukeboxPanelObj == null || historySlots.Count == 0) return;
+        jukeboxPanelObj.SetActive(songHistory.Count > 0);
 
         for (int i = 0; i < historySlots.Count; i++)
         {
@@ -3585,29 +3477,9 @@ public class MusicPlayer : MonoBehaviour
             {
                 PlayedSongRecord rec = songHistory[i];
                 HistorySlotUI slot = historySlots[i];
-
                 slot.rootObj.SetActive(true);
-
-                if (rec.coverTexture != null)
-                {
-                    slot.coverImg.texture = rec.coverTexture;
-                    slot.coverImg.color = Color.white;
-                }
-                else
-                {
-                    slot.coverImg.texture = null;
-                    slot.coverImg.color = new Color(0.14f, 0.16f, 0.22f, 1f);
-                }
-
-                string statusLine = rec.wasWon
-                    ? $"<color=#2EE08A>Odgadnięto w {rec.guessedInSeconds:0.#}s · +{rec.pointsEarned} pkt</color>"
-                    : "<color=#F55761>Pominięto utwór</color>";
-
-                slot.infoText.text = $"<size=102%><b>{rec.title}</b></size>\n<size=88%><color=#9AA2B8>{rec.artist}</color></size>\n<size=80%>{statusLine}</size>";
-
-                Color statusCol = rec.wasWon ? correctColor : wrongColor;
-                if (slot.statusPillImg != null) slot.statusPillImg.color = statusCol;
-                if (slot.borderImg != null) slot.borderImg.color = new Color(statusCol.r, statusCol.g, statusCol.b, 0.28f);
+                slot.coverImg.texture = rec.coverTexture;
+                slot.infoText.text = $"<b>{rec.title}</b>\n<color=#9AA2B8>{rec.artist}</color>";
             }
             else
             {
@@ -3619,21 +3491,10 @@ public class MusicPlayer : MonoBehaviour
     private void OnHistoryCardClicked(int index)
     {
         if (index < 0 || index >= songHistory.Count) return;
-
         PlayedSongRecord rec = songHistory[index];
-        string url;
-
-        if (rec.trackId > 0)
-        {
-            url = $"https://www.deezer.com/track/{rec.trackId}";
-        }
-        else
-        {
-            string q = UnityWebRequest.EscapeURL($"{rec.artist} {rec.title}");
-            url = $"https://www.deezer.com/search/{q}";
-        }
-
-        Debug.Log($"<color=cyan>[SZAFA GRAJĄCA] Otwieram utwór w przeglądarce: {url}</color>");
+        string url = rec.trackId > 0
+            ? $"https://www.deezer.com/track/{rec.trackId}"
+            : $"https://www.deezer.com/search/{UnityWebRequest.EscapeURL($"{rec.artist} {rec.title}")}";
         Application.OpenURL(url);
     }
 
@@ -3648,7 +3509,7 @@ public class MusicPlayer : MonoBehaviour
     }
 
     // =========================================================================
-    // GŁÓWNA STYLIZACJA UI - UKŁAD "PONUTCE"
+    // GŁÓWNA STYLIZACJA UI - UKŁAD 1:1 ZE ZRZUTU EKRANU
     // =========================================================================
 
     private void ApplyMinimalistThemeToUI()
@@ -3660,28 +3521,21 @@ public class MusicPlayer : MonoBehaviour
         StripSceneBackgroundAndObjects(rootCanvas);
         BuildChristmasDecorations(rootCanvas);
         UpdateChristmasThemeState(true);
-        
 
-        if (guessInputField != null)
-        {
-            RectTransform inRt = guessInputField.GetComponent<RectTransform>();
-            if (inRt != null) inRt.anchoredPosition += new Vector2(0f, centralControlsOffsetY);
+        // 1. Główna wyśrodkowana karta interfejsu
+        GameObject cardObj = new GameObject("MainGameCard", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        cardObj.transform.SetParent(rootCanvas.transform, false);
 
-            ApplyGlassSurface(guessInputField.gameObject, colSurfaceElevated, new Color(1f, 1f, 1f, 0.14f), false);
+        mainCardRt = cardObj.GetComponent<RectTransform>();
+        mainCardRt.anchorMin = new Vector2(0.5f, 0.5f);
+        mainCardRt.anchorMax = new Vector2(0.5f, 0.5f);
+        mainCardRt.pivot = new Vector2(0.5f, 0.5f);
+        mainCardRt.anchoredPosition = new Vector2(0f, 18f);
+        mainCardRt.sizeDelta = new Vector2(CARD_WIDTH, CARD_HEIGHT);
 
-            guessInputField.customCaretColor = true;
-            guessInputField.caretColor = accentPrimaryColor;
-            guessInputField.selectionColor = new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.35f);
+        ApplyGlassSurface(cardObj, colMainCardFill, new Color(1f, 1f, 1f, 0.12f), false);
 
-            if (guessInputField.textComponent != null)
-            {
-                guessInputField.textComponent.color = colTextPrimary;
-                SharpenSingleTMP(guessInputField.textComponent);
-            }
-
-            UpdateInputPlaceholderText();
-        }
-
+        // 2. Ukrycie zbędnych tekstów i przypięcie przycisku ZGADNIJ / POMIŃ do karty
         if (rootCanvas != null)
         {
             TMP_Text[] allTexts = rootCanvas.GetComponentsInChildren<TMP_Text>(true);
@@ -3707,91 +3561,129 @@ public class MusicPlayer : MonoBehaviour
                     continue;
                 }
 
-                RectTransform btnRt = btn.GetComponent<RectTransform>();
-                if (btnRt != null) btnRt.anchoredPosition += new Vector2(0f, centralControlsOffsetY);
-
-                Image btnImg = btn.GetComponent<Image>();
-                ApplyGlassSurface(btn.gameObject, colSurfaceElevated, colBorderSubtle, false);
-
                 if (btn.name.ToLower().Contains("guess") || rawLabel.ToUpper().Contains("ZGADNIJ") || rawLabel.ToUpper().Contains("POMI"))
                 {
                     guessActionBtn = btn;
                     guessActionBtnTmp = btnText;
                     guessActionBtnLegacyText = legacyText;
-                    guessActionBtnImg = btnImg;
+                    guessActionBtnImg = btn.GetComponent<Image>();
+
+                    btn.transform.SetParent(mainCardRt, false);
+                    RectTransform btnRt = btn.GetComponent<RectTransform>();
+                    btnRt.anchorMin = new Vector2(1f, 1f);
+                    btnRt.anchorMax = new Vector2(1f, 1f);
+                    btnRt.pivot = new Vector2(1f, 0.5f);
+                    btnRt.anchoredPosition = new Vector2(-INNER_PAD, -468f);
+                    btnRt.sizeDelta = new Vector2(146f, 54f);
+                    btnRt.localScale = Vector3.one;
+
+                    ApplyGlassSurface(btn.gameObject, colSurfaceElevated, colBorderSubtle, false);
+
+                    ColorBlock cb = btn.colors;
+                    cb.normalColor = Color.white;
+                    cb.highlightedColor = new Color(1.22f, 1.24f, 1.32f, 1f);
+                    cb.pressedColor = new Color(0.86f, 0.88f, 0.94f, 1f);
+                    cb.selectedColor = Color.white;
+                    cb.fadeDuration = 0.08f;
+                    btn.colors = cb;
+
+                    if (btnText != null)
+                    {
+                        btnText.color = colTextPrimary;
+                        btnText.fontStyle = FontStyles.Bold;
+                        btnText.characterSpacing = 1.2f;
+                        SharpenSingleTMP(btnText);
+                    }
+                    if (legacyText != null)
+                    {
+                        legacyText.color = colTextPrimary;
+                        legacyText.fontStyle = FontStyle.Bold;
+                    }
                 }
                 else if (rawLabel.Trim() == "->" || rawLabel.Trim() == "→")
                 {
                     nextRoundSceneBtn = btn;
-                    if (btnText != null) btnText.text = "→";
-                    if (legacyText != null) legacyText.text = "→";
-                }
-
-                ColorBlock cb = btn.colors;
-                cb.normalColor = Color.white;
-                cb.highlightedColor = new Color(1.18f, 1.20f, 1.28f, 1f);
-                cb.pressedColor = new Color(0.86f, 0.88f, 0.94f, 1f);
-                cb.selectedColor = Color.white;
-                cb.fadeDuration = 0.08f;
-                btn.colors = cb;
-
-                if (btnText != null)
-                {
-                    btnText.color = colTextPrimary;
-                    btnText.fontStyle = FontStyles.Bold;
-                    btnText.characterSpacing = 1.2f;
-                    SharpenSingleTMP(btnText);
-                }
-                if (legacyText != null)
-                {
-                    legacyText.color = colTextPrimary;
-                    legacyText.fontStyle = FontStyle.Bold;
+                    btn.gameObject.SetActive(false);
                 }
             }
         }
 
-        if (playbackBar != null)
-        {
-            RectTransform pbRt = playbackBar.GetComponent<RectTransform>();
-            if (pbRt != null) pbRt.anchoredPosition += new Vector2(0f, centralControlsOffsetY);
-        }
-        if (unlockedBar != null && (playbackBar == null || unlockedBar.transform != playbackBar.transform))
-        {
-            RectTransform ubRt = unlockedBar.GetComponent<RectTransform>();
-            if (ubRt != null) ubRt.anchoredPosition += new Vector2(0f, centralControlsOffsetY);
-        }
-        if (timeBarLabel != null)
-        {
-            timeBarLabel.rectTransform.anchoredPosition += new Vector2(0f, centralControlsOffsetY);
-        }
+        // 3. Górny pasek karty: Playlista | PUNKTY | SERIA | REKORD | PROFIL STATYSTYKI
+        BuildPlaylistSelectorMenu(mainCardRt);
+        BuildTopHeaderWithHorizontalStats(mainCardRt);
+        BuildStatsTriggerAndModal(rootCanvas, mainCardRt);
 
-        Vector2 barCanvasPos = new Vector2(0f, -155f + centralControlsOffsetY);
-        if (playbackBar != null || unlockedBar != null)
+        // 4. Sekcja odtwarzacza przesunięta bliżej środka karty
+        float barWidth = 620f;
+        Vector2 barCenterPos = new Vector2(465f, -366f);
+        Vector2 playBtnPos = new Vector2(280f, -224f);
+        Vector2 modeBtnsPos = new Vector2(396f, -196f);
+
+        BuildPerfectProgressBar(mainCardRt, barCenterPos, barWidth);
+        BuildProceduralPlayButtonAndVisualizer(mainCardRt, playBtnPos, barCenterPos, barWidth);
+        BuildLoadingBannerCard(rootCanvas);
+        BuildReverseModeButton(mainCardRt, modeBtnsPos);
+        BuildEightBitModeButton(mainCardRt, modeBtnsPos + new Vector2(0f, -56f));
+        BuildTimeAndNewRoundRow(mainCardRt, barCenterPos, barWidth);
+
+        // 5. Prawa górna strefa: Ramka okładki + podpis "Siatka: 8×8 px (1/5)"
+        SetupAlbumCoverPresentation(mainCardRt);
+
+        // 6. Środkowy wiersz wyszukiwania (InputField obok przycisku POMIŃ)
+        if (guessInputField != null)
         {
-            Slider refSlider = playbackBar != null ? playbackBar : unlockedBar;
-            RectTransform barRt = refSlider.GetComponent<RectTransform>();
-            if (rootCanvas != null && barRt != null)
+            guessInputField.transform.SetParent(mainCardRt, false);
+            RectTransform inRt = guessInputField.GetComponent<RectTransform>();
+            inRt.anchorMin = new Vector2(0f, 1f);
+            inRt.anchorMax = new Vector2(1f, 1f);
+            inRt.pivot = new Vector2(0.5f, 0.5f);
+            inRt.offsetMin = new Vector2(INNER_PAD, -468f - 27f);
+            inRt.offsetMax = new Vector2(-(INNER_PAD + 160f), -468f + 27f);
+            inRt.localScale = Vector3.one;
+
+            ApplyGlassSurface(guessInputField.gameObject, new Color(0.088f, 0.095f, 0.138f, 0.98f), colBorderSubtle, false);
+
+            guessInputField.customCaretColor = true;
+            guessInputField.caretColor = accentPrimaryColor;
+            guessInputField.selectionColor = new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.35f);
+
+            if (guessInputField.textComponent != null)
             {
-                barCanvasPos = GetPositionInCanvas(barRt, rootCanvas);
+                RectTransform tcRt = guessInputField.textComponent.rectTransform;
+                tcRt.anchorMin = Vector2.zero;
+                tcRt.anchorMax = Vector2.one;
+                tcRt.offsetMin = new Vector2(20f, 4f);
+                tcRt.offsetMax = new Vector2(-20f, -4f);
+                guessInputField.textComponent.fontSize = 16.5f;
+                guessInputField.textComponent.color = colTextPrimary;
+                SharpenSingleTMP(guessInputField.textComponent);
             }
+
+            if (guessInputField.placeholder is TMP_Text phTmp)
+            {
+                RectTransform phRt = phTmp.rectTransform;
+                phRt.anchorMin = Vector2.zero;
+                phRt.anchorMax = Vector2.one;
+                phRt.offsetMin = new Vector2(20f, 4f);
+                phRt.offsetMax = new Vector2(-20f, -4f);
+                phTmp.fontSize = 16.5f;
+                phTmp.alignment = TextAlignmentOptions.MidlineLeft;
+            }
+
+            UpdateInputPlaceholderText();
         }
 
-        Vector2 playButtonCanvasPos = new Vector2(barCanvasPos.x, barCanvasPos.y + 236f);
+        // 7. Lista 5 prób na pełną szerokość karty
+        BuildGuessHistoryTable(mainCardRt, -514f, CARD_WIDTH - INNER_PAD * 2f);
 
-        BuildPerfectProgressBar();
-        BuildProceduralPlayButtonAndVisualizer(rootCanvas, playButtonCanvasPos, barCanvasPos);
-        BuildLoadingBannerCard(rootCanvas, playButtonCanvasPos);
-        BuildReverseModeButton(rootCanvas);
-        BuildEightBitModeButton(rootCanvas);
-        BuildTopHeaderWithHorizontalStats(rootCanvas);
-        BuildPlaylistSelectorMenu(rootCanvas);
-        BuildVolumeSliderWidget(rootCanvas);
+        // 8. Dolny pasek: Kontrolka głośności po lewej + Baner instrukcji/feedbacku po prawej
+        BuildVolumeSliderWidget(mainCardRt);
+        SetupFeedbackBannerCard(mainCardRt);
         BuildQuitApplicationButton(rootCanvas);
-        BuildStatsTriggerAndModal(rootCanvas);
-        BuildGuessHistoryTable(rootCanvas, barCanvasPos);
-        SetupFeedbackBannerCard();
         StyleBottomAndTitleTexts();
-        SetupAlbumCoverPresentation();
+
+        ApplyPlaylistMenuTransform();
+        ApplyVolumeWidgetTransform();
     }
 
     private void StretchRectTransformFullScreen(RectTransform rt, Transform canvasTransform, float bleed = 80f)
@@ -3822,16 +3714,10 @@ public class MusicPlayer : MonoBehaviour
         }
 
         SpriteRenderer[] sceneSprites = FindObjectsByType<SpriteRenderer>();
-        foreach (var sr in sceneSprites)
-        {
-            sr.gameObject.SetActive(false);
-        }
+        foreach (var sr in sceneSprites) sr.gameObject.SetActive(false);
 
         MeshRenderer[] sceneMeshes = FindObjectsByType<MeshRenderer>();
-        foreach (var mr in sceneMeshes)
-        {
-            mr.gameObject.SetActive(false);
-        }
+        foreach (var mr in sceneMeshes) mr.gameObject.SetActive(false);
 
         Transform canvasTransform = rootCanvas != null ? rootCanvas.transform : null;
 
@@ -3910,7 +3796,6 @@ public class MusicPlayer : MonoBehaviour
                 RectTransform gRt = glowObj.GetComponent<RectTransform>();
                 gRt.anchorMin = Vector2.zero;
                 gRt.anchorMax = Vector2.one;
-                gRt.pivot = new Vector2(0.5f, 0.5f);
                 gRt.offsetMin = Vector2.zero;
                 gRt.offsetMax = Vector2.zero;
 
@@ -3922,15 +3807,6 @@ public class MusicPlayer : MonoBehaviour
         }
     }
 
-    private Vector2 GetPositionInCanvas(RectTransform target, Canvas rootCanvas)
-    {
-        if (target == null || rootCanvas == null) return Vector2.zero;
-        RectTransform canvasRt = rootCanvas.GetComponent<RectTransform>();
-        Vector3 worldCenter = target.TransformPoint(target.rect.center);
-        Vector3 localInCanvas = canvasRt.InverseTransformPoint(worldCenter);
-        return new Vector2(localInCanvas.x, localInCanvas.y);
-    }
-
     // =========================================================================
     // TABELKA 5 PRÓB POD POLEM WPISYWANIA
     // =========================================================================
@@ -3939,27 +3815,16 @@ public class MusicPlayer : MonoBehaviour
     {
         if (guessInputField == null) return;
 
-        Canvas rootCanvas = guessInputField.GetComponentInParent<Canvas>();
-        if (rootCanvas == null) return;
-
-        Transform current = guessInputField.transform;
-        while (current.parent != null && current.parent != rootCanvas.transform)
-        {
-            current = current.parent;
-        }
-
-        if (current != null && current.parent == rootCanvas.transform)
-        {
-            current.SetAsLastSibling();
-        }
-        else
-        {
-            guessInputField.transform.SetAsLastSibling();
-        }
+        guessInputField.transform.SetAsLastSibling();
 
         if (dropdownPanel != null)
         {
             dropdownPanel.transform.SetAsLastSibling();
+        }
+
+        if (playlistMenuRootRt != null && isPlaylistDropdownOpen)
+        {
+            playlistMenuRootRt.SetAsLastSibling();
         }
 
         if (isStatsModalOpen && statsModalBackdropObj != null)
@@ -3968,61 +3833,23 @@ public class MusicPlayer : MonoBehaviour
         }
     }
 
-    private void BuildGuessHistoryTable(Canvas rootCanvas, Vector2 barCanvasPos)
+    private void BuildGuessHistoryTable(Transform parentTransform, float topY, float tableWidth)
     {
-        if (rootCanvas == null) return;
+        if (parentTransform == null) return;
 
-        RectTransform canvasRt = rootCanvas.GetComponent<RectTransform>();
-        float tableCenterX = barCanvasPos.x;
-        float tableWidth = customBarContainer != null ? customBarContainer.sizeDelta.x : 590f;
-        float tableTopY = barCanvasPos.y - 98f;
-
-        List<RectTransform> inputRowElements = new List<RectTransform>();
-        if (guessInputField != null) inputRowElements.Add(guessInputField.GetComponent<RectTransform>());
-        if (guessActionBtn != null) inputRowElements.Add(guessActionBtn.GetComponent<RectTransform>());
-        if (nextRoundSceneBtn != null) inputRowElements.Add(nextRoundSceneBtn.GetComponent<RectTransform>());
-
-        if (inputRowElements.Count > 0)
-        {
-            float minX = float.MaxValue;
-            float maxX = float.MinValue;
-            float minY = float.MaxValue;
-
-            Vector3[] corners = new Vector3[4];
-            foreach (RectTransform rt in inputRowElements)
-            {
-                if (rt == null) continue;
-                rt.GetWorldCorners(corners);
-                for (int c = 0; c < 4; c++)
-                {
-                    Vector3 localPt = canvasRt.InverseTransformPoint(corners[c]);
-                    if (localPt.x < minX) minX = localPt.x;
-                    if (localPt.x > maxX) maxX = localPt.x;
-                    if (localPt.y < minY) minY = localPt.y;
-                }
-            }
-
-            if (maxX > minX)
-            {
-                tableCenterX = (minX + maxX) * 0.5f;
-                tableWidth = Mathf.Clamp(maxX - minX, 460f, 760f);
-                tableTopY = minY - 12f;
-            }
-        }
-
-        float rowHeight = 35f;
-        float rowSpacing = 5f;
+        float rowHeight = 40f;
+        float rowSpacing = 8f;
         int totalRows = playTimes.Length;
         float totalHeight = totalRows * rowHeight + (totalRows - 1) * rowSpacing;
 
         GameObject tableObj = new GameObject("GuessHistoryTable", typeof(RectTransform), typeof(VerticalLayoutGroup));
-        tableObj.transform.SetParent(rootCanvas.transform, false);
+        tableObj.transform.SetParent(parentTransform, false);
 
         guessTableRootRt = tableObj.GetComponent<RectTransform>();
-        guessTableRootRt.anchorMin = new Vector2(0.5f, 0.5f);
-        guessTableRootRt.anchorMax = new Vector2(0.5f, 0.5f);
+        guessTableRootRt.anchorMin = new Vector2(0.5f, 1f);
+        guessTableRootRt.anchorMax = new Vector2(0.5f, 1f);
         guessTableRootRt.pivot = new Vector2(0.5f, 1f);
-        guessTableRootRt.anchoredPosition = new Vector2(tableCenterX, tableTopY);
+        guessTableRootRt.anchoredPosition = new Vector2(0f, topY);
         guessTableRootRt.sizeDelta = new Vector2(tableWidth, totalHeight);
 
         VerticalLayoutGroup vlg = tableObj.GetComponent<VerticalLayoutGroup>();
@@ -4046,7 +3873,7 @@ public class MusicPlayer : MonoBehaviour
 
             Image rowBg = rowObj.GetComponent<Image>();
             rowBg.raycastTarget = false;
-            Image rowBorder = ApplyGlassSurface(rowObj, new Color(0.07f, 0.08f, 0.12f, 0.68f), new Color(1f, 1f, 1f, 0.07f), false);
+            Image rowBorder = ApplyGlassSurface(rowObj, new Color(0.088f, 0.095f, 0.138f, 0.85f), new Color(1f, 1f, 1f, 0.07f), false);
 
             GameObject idxObj = new GameObject("AttemptNumber", typeof(RectTransform), typeof(TextMeshProUGUI));
             idxObj.transform.SetParent(rowObj.transform, false);
@@ -4054,13 +3881,13 @@ public class MusicPlayer : MonoBehaviour
             idxRt.anchorMin = new Vector2(0f, 0f);
             idxRt.anchorMax = new Vector2(0f, 1f);
             idxRt.pivot = new Vector2(0f, 0.5f);
-            idxRt.anchoredPosition = new Vector2(14f, 0f);
+            idxRt.anchoredPosition = new Vector2(18f, 0f);
             idxRt.sizeDelta = new Vector2(28f, 0f);
 
             TextMeshProUGUI idxTmp = idxObj.GetComponent<TextMeshProUGUI>();
             if (runtimeCrispFont != null) idxTmp.font = runtimeCrispFont;
             idxTmp.text = $"{i + 1}";
-            idxTmp.fontSize = 13f;
+            idxTmp.fontSize = 14.5f;
             idxTmp.fontStyle = FontStyles.Bold;
             idxTmp.color = new Color(0.45f, 0.50f, 0.62f, 0.90f);
             idxTmp.alignment = TextAlignmentOptions.MidlineLeft;
@@ -4072,14 +3899,14 @@ public class MusicPlayer : MonoBehaviour
             RectTransform gRt = guessTxtObj.GetComponent<RectTransform>();
             gRt.anchorMin = Vector2.zero;
             gRt.anchorMax = Vector2.one;
-            gRt.offsetMin = new Vector2(44f, 2f);
-            gRt.offsetMax = new Vector2(-62f, -2f);
+            gRt.offsetMin = new Vector2(46f, 2f);
+            gRt.offsetMax = new Vector2(-68f, -2f);
 
             TextMeshProUGUI guessTmp = guessTxtObj.GetComponent<TextMeshProUGUI>();
             if (runtimeCrispFont != null) guessTmp.font = runtimeCrispFont;
             guessTmp.text = "—";
-            guessTmp.fontSize = 14f;
-            guessTmp.color = new Color(0.32f, 0.36f, 0.46f, 0.75f);
+            guessTmp.fontSize = 15f;
+            guessTmp.color = new Color(0.35f, 0.39f, 0.49f, 0.85f);
             guessTmp.alignment = TextAlignmentOptions.MidlineLeft;
             guessTmp.textWrappingMode = TextWrappingModes.NoWrap;
             guessTmp.overflowMode = TextOverflowModes.Ellipsis;
@@ -4093,15 +3920,15 @@ public class MusicPlayer : MonoBehaviour
             sRt.anchorMin = new Vector2(1f, 0f);
             sRt.anchorMax = new Vector2(1f, 1f);
             sRt.pivot = new Vector2(1f, 0.5f);
-            sRt.anchoredPosition = new Vector2(-14f, 0f);
-            sRt.sizeDelta = new Vector2(44f, 0f);
+            sRt.anchoredPosition = new Vector2(-18f, 0f);
+            sRt.sizeDelta = new Vector2(54f, 0f);
 
             TextMeshProUGUI stageTmp = stageObj.GetComponent<TextMeshProUGUI>();
             if (runtimeCrispFont != null) stageTmp.font = runtimeCrispFont;
-            stageTmp.text = $"{playTimes[i]:0.#}s";
-            stageTmp.fontSize = 12f;
+            stageTmp.text = FormatSecondsComma(playTimes[i]);
+            stageTmp.fontSize = 14f;
             stageTmp.fontStyle = FontStyles.Bold;
-            stageTmp.color = new Color(0.42f, 0.46f, 0.58f, 0.72f);
+            stageTmp.color = new Color(0.45f, 0.49f, 0.61f, 0.85f);
             stageTmp.alignment = TextAlignmentOptions.MidlineRight;
             stageTmp.raycastTarget = false;
             SharpenSingleTMP(stageTmp);
@@ -4118,6 +3945,11 @@ public class MusicPlayer : MonoBehaviour
         }
 
         BringGuessInputAboveTable();
+    }
+
+    private string FormatSecondsComma(float val)
+    {
+        return val < 1f ? $"{val:0.0}s".Replace('.', ',') : $"{val:0.#}s";
     }
 
     private enum GuessRowVisualState
@@ -4140,17 +3972,17 @@ public class MusicPlayer : MonoBehaviour
         switch (state)
         {
             case GuessRowVisualState.Empty:
-                row.bgImg.color = new Color(0.07f, 0.08f, 0.12f, 0.68f);
+                row.bgImg.color = new Color(0.088f, 0.095f, 0.138f, 0.85f);
                 row.borderImg.color = new Color(1f, 1f, 1f, 0.07f);
                 row.indexTmp.color = new Color(0.45f, 0.50f, 0.62f, 0.90f);
                 row.guessTmp.fontStyle = FontStyles.Normal;
-                row.guessTmp.color = new Color(0.32f, 0.36f, 0.46f, 0.75f);
+                row.guessTmp.color = new Color(0.35f, 0.39f, 0.49f, 0.85f);
                 row.guessTmp.text = "—";
-                row.stageTmp.color = new Color(0.42f, 0.46f, 0.58f, 0.72f);
+                row.stageTmp.color = new Color(0.45f, 0.49f, 0.61f, 0.85f);
                 break;
 
             case GuessRowVisualState.Skipped:
-                row.bgImg.color = new Color(0.085f, 0.095f, 0.135f, 0.86f);
+                row.bgImg.color = new Color(0.095f, 0.105f, 0.150f, 0.92f);
                 row.borderImg.color = new Color(1f, 1f, 1f, 0.10f);
                 row.indexTmp.color = colTextSecondary;
                 row.guessTmp.fontStyle = FontStyles.Italic;
@@ -4160,17 +3992,17 @@ public class MusicPlayer : MonoBehaviour
                 break;
 
             case GuessRowVisualState.WrongAttempt:
-                row.bgImg.color = new Color(0.11f, 0.095f, 0.135f, 0.90f);
+                row.bgImg.color = new Color(0.115f, 0.100f, 0.142f, 0.94f);
                 row.borderImg.color = new Color(1f, 1f, 1f, 0.13f);
                 row.indexTmp.color = colTextPrimary;
                 row.guessTmp.fontStyle = FontStyles.Normal;
-                row.guessTmp.color = new Color(0.82f, 0.85f, 0.92f, 1f);
+                row.guessTmp.color = new Color(0.84f, 0.87f, 0.94f, 1f);
                 row.guessTmp.text = displayValue;
                 row.stageTmp.color = colTextSecondary;
                 break;
 
             case GuessRowVisualState.PartialArtist:
-                row.bgImg.color = new Color(0.16f, 0.14f, 0.08f, 0.92f);
+                row.bgImg.color = new Color(0.16f, 0.14f, 0.08f, 0.94f);
                 row.borderImg.color = new Color(partialColor.r, partialColor.g, partialColor.b, 0.45f);
                 row.indexTmp.color = partialColor;
                 row.guessTmp.fontStyle = FontStyles.Bold;
@@ -4210,57 +4042,25 @@ public class MusicPlayer : MonoBehaviour
     }
 
     // =========================================================================
-    // NAGŁÓWEK "PONUTCE" + POZIOME LICZNIKI
+    // GÓRNY PASEK STATYSTYK (PUNKTY | SERIA | REKORD)
     // =========================================================================
 
-    private void BuildTopHeaderWithHorizontalStats(Canvas rootCanvas)
+    private void BuildTopHeaderWithHorizontalStats(Transform parentTransform)
     {
-        if (rootCanvas == null) return;
-
-        GameObject headerRoot = new GameObject("TopHeaderContainer", typeof(RectTransform));
-        headerRoot.transform.SetParent(rootCanvas.transform, false);
-
-        topHeaderContainerRt = headerRoot.GetComponent<RectTransform>();
-        topHeaderContainerRt.anchorMin = new Vector2(0.5f, 1f);
-        topHeaderContainerRt.anchorMax = new Vector2(0.5f, 1f);
-        topHeaderContainerRt.pivot = new Vector2(0.5f, 1f);
-        topHeaderContainerRt.anchoredPosition = new Vector2(0f, -72f);
-        topHeaderContainerRt.sizeDelta = new Vector2(1040f, 165f);
-
-        GameObject titleObj = new GameObject("AppTitleText", typeof(RectTransform), typeof(TextMeshProUGUI));
-        titleObj.transform.SetParent(topHeaderContainerRt, false);
-
-        RectTransform titleRt = titleObj.GetComponent<RectTransform>();
-        titleRt.anchorMin = new Vector2(0.5f, 1f);
-        titleRt.anchorMax = new Vector2(0.5f, 1f);
-        titleRt.pivot = new Vector2(0.5f, 1f);
-        titleRt.anchoredPosition = Vector2.zero;
-        titleRt.sizeDelta = new Vector2(920f, 68f);
-
-        appTitleTmp = titleObj.GetComponent<TextMeshProUGUI>();
-        if (runtimeCrispFont != null) appTitleTmp.font = runtimeCrispFont;
-        appTitleTmp.text = string.IsNullOrWhiteSpace(appTitle) ? "PONUTCE" : appTitle.ToUpper();
-        appTitleTmp.fontSize = 58f;
-        appTitleTmp.fontStyle = FontStyles.Bold;
-        appTitleTmp.characterSpacing = 18f;
-        appTitleTmp.color = colTextPrimary;
-        appTitleTmp.alignment = TextAlignmentOptions.Center;
-        appTitleTmp.textWrappingMode = TextWrappingModes.NoWrap;
-        appTitleTmp.raycastTarget = false;
-        SharpenSingleTMP(appTitleTmp);
+        if (parentTransform == null) return;
 
         GameObject statsRowObj = new GameObject("HorizontalStatsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-        statsRowObj.transform.SetParent(topHeaderContainerRt, false);
+        statsRowObj.transform.SetParent(parentTransform, false);
 
         statsRowContainerRt = statsRowObj.GetComponent<RectTransform>();
         statsRowContainerRt.anchorMin = new Vector2(0.5f, 1f);
         statsRowContainerRt.anchorMax = new Vector2(0.5f, 1f);
         statsRowContainerRt.pivot = new Vector2(0.5f, 1f);
-        statsRowContainerRt.anchoredPosition = new Vector2(0f, -96f);
-        statsRowContainerRt.sizeDelta = new Vector2(960f, 52f);
+        statsRowContainerRt.anchoredPosition = new Vector2(18f, -39f);
+        statsRowContainerRt.sizeDelta = new Vector2(600f, 44f);
 
         HorizontalLayoutGroup hlg = statsRowObj.GetComponent<HorizontalLayoutGroup>();
-        hlg.spacing = 24f;
+        hlg.spacing = 16f;
         hlg.childAlignment = TextAnchor.MiddleCenter;
         hlg.childControlWidth = false;
         hlg.childControlHeight = false;
@@ -4280,7 +4080,7 @@ public class MusicPlayer : MonoBehaviour
         pillObj.transform.SetParent(statsRowContainerRt, false);
 
         RectTransform pillRt = pillObj.GetComponent<RectTransform>();
-        pillRt.sizeDelta = new Vector2(190f, 48f);
+        pillRt.sizeDelta = new Vector2(160f, 42f);
 
         ApplyGlassSurface(pillObj, bgCol, borderCol, true);
         statBadges[txt] = pillRt;
@@ -4301,7 +4101,7 @@ public class MusicPlayer : MonoBehaviour
         txt.verticalAlignment = VerticalAlignmentOptions.Middle;
         txt.textWrappingMode = TextWrappingModes.NoWrap;
         txt.overflowMode = TextOverflowModes.Overflow;
-        txt.fontSize = 19.5f;
+        txt.fontSize = 16.5f;
         SharpenSingleTMP(txt);
 
         RefreshStatBadgeSize(txt);
@@ -4313,8 +4113,8 @@ public class MusicPlayer : MonoBehaviour
             return;
 
         txt.ForceMeshUpdate();
-        float targetWidth = Mathf.Max(txt.preferredWidth + 46f, 184f);
-        badgeRt.sizeDelta = new Vector2(targetWidth, 48f);
+        float targetWidth = Mathf.Max(txt.preferredWidth + 40f, 134f);
+        badgeRt.sizeDelta = new Vector2(targetWidth, 42f);
 
         if (statsRowContainerRt != null)
         {
@@ -4323,43 +4123,41 @@ public class MusicPlayer : MonoBehaviour
     }
 
     // =========================================================================
-    // PRZYCISK PLAY + WIZUALIZER + ANIMACJA ŁADOWANIA UTWORU
+    // PRZYCISK PLAY + WIZUALIZER + LICZNIK I "NOWA RUNDA"
     // =========================================================================
 
-    private void BuildProceduralPlayButtonAndVisualizer(Canvas rootCanvas, Vector2 playBtnPos, Vector2 barCanvasPos)
+    private void BuildProceduralPlayButtonAndVisualizer(Transform parentTransform, Vector2 playBtnPos, Vector2 barCenterPos, float barWidth)
     {
-        if (rootCanvas == null) return;
-
-        Transform parentToUse = rootCanvas.transform;
+        if (parentTransform == null) return;
 
         GameObject haloObj = new GameObject("ProceduralPlayHalo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        haloObj.transform.SetParent(parentToUse, false);
+        haloObj.transform.SetParent(parentTransform, false);
 
         playButtonHaloRt = haloObj.GetComponent<RectTransform>();
-        playButtonHaloRt.anchorMin = new Vector2(0.5f, 0.5f);
-        playButtonHaloRt.anchorMax = new Vector2(0.5f, 0.5f);
+        playButtonHaloRt.anchorMin = new Vector2(0f, 1f);
+        playButtonHaloRt.anchorMax = new Vector2(0f, 1f);
         playButtonHaloRt.pivot = new Vector2(0.5f, 0.5f);
         playButtonHaloRt.anchoredPosition = playBtnPos;
-        playButtonHaloRt.sizeDelta = new Vector2(274f, 274f);
+        playButtonHaloRt.sizeDelta = new Vector2(220f, 220f);
 
         Image haloImg = haloObj.GetComponent<Image>();
         haloImg.sprite = radialGlowSprite;
-        haloImg.color = new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.26f);
+        haloImg.color = new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.16f);
         haloImg.raycastTarget = false;
 
         GameObject btnObj = new GameObject("ProceduralPlayButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        btnObj.transform.SetParent(parentToUse, false);
+        btnObj.transform.SetParent(parentTransform, false);
 
         proceduralPlayBtnRt = btnObj.GetComponent<RectTransform>();
-        proceduralPlayBtnRt.anchorMin = new Vector2(0.5f, 0.5f);
-        proceduralPlayBtnRt.anchorMax = new Vector2(0.5f, 0.5f);
+        proceduralPlayBtnRt.anchorMin = new Vector2(0f, 1f);
+        proceduralPlayBtnRt.anchorMax = new Vector2(0f, 1f);
         proceduralPlayBtnRt.pivot = new Vector2(0.5f, 0.5f);
         proceduralPlayBtnRt.anchoredPosition = playBtnPos;
-        proceduralPlayBtnRt.sizeDelta = new Vector2(148f, 148f);
+        proceduralPlayBtnRt.sizeDelta = new Vector2(142f, 142f);
 
         Image btnFill = btnObj.GetComponent<Image>();
         btnFill.sprite = circleFillSprite;
-        btnFill.color = new Color(0.11f, 0.13f, 0.19f, 0.95f);
+        btnFill.color = new Color(0.115f, 0.125f, 0.175f, 0.98f);
 
         GameObject borderObj = new GameObject("CircleBorder", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         borderObj.transform.SetParent(btnObj.transform, false);
@@ -4371,7 +4169,7 @@ public class MusicPlayer : MonoBehaviour
 
         proceduralPlayBorderImg = borderObj.GetComponent<Image>();
         proceduralPlayBorderImg.sprite = circleBorderSprite;
-        proceduralPlayBorderImg.color = new Color(1f, 1f, 1f, 0.22f);
+        proceduralPlayBorderImg.color = new Color(1f, 1f, 1f, 0.16f);
         proceduralPlayBorderImg.raycastTarget = false;
 
         GameObject arcObj = new GameObject("PlayLoadingArc", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -4379,7 +4177,7 @@ public class MusicPlayer : MonoBehaviour
         playLoadingArcRt = arcObj.GetComponent<RectTransform>();
         playLoadingArcRt.anchorMin = new Vector2(0.5f, 0.5f);
         playLoadingArcRt.anchorMax = new Vector2(0.5f, 0.5f);
-        playLoadingArcRt.sizeDelta = new Vector2(72f, 72f);
+        playLoadingArcRt.sizeDelta = new Vector2(68f, 68f);
 
         playLoadingArcImg = arcObj.GetComponent<Image>();
         playLoadingArcImg.sprite = loadingArcSprite;
@@ -4391,7 +4189,7 @@ public class MusicPlayer : MonoBehaviour
         RectTransform iRt = iconObj.GetComponent<RectTransform>();
         iRt.anchorMin = new Vector2(0.5f, 0.5f);
         iRt.anchorMax = new Vector2(0.5f, 0.5f);
-        iRt.sizeDelta = new Vector2(60f, 60f);
+        iRt.sizeDelta = new Vector2(54f, 54f);
 
         proceduralPlayIconImg = iconObj.GetComponent<Image>();
         proceduralPlayIconImg.sprite = playTriangleSprite;
@@ -4413,27 +4211,25 @@ public class MusicPlayer : MonoBehaviour
             visualizerBars.Clear();
             visualizerBarImages.Clear();
 
-            float vizY = barCanvasPos.y + 92f;
-
             GameObject vizRoot = new GameObject("LiveAudioVisualizer", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            vizRoot.transform.SetParent(parentToUse, false);
+            vizRoot.transform.SetParent(parentTransform, false);
 
             RectTransform vRt = vizRoot.GetComponent<RectTransform>();
-            vRt.anchorMin = new Vector2(0.5f, 0.5f);
-            vRt.anchorMax = new Vector2(0.5f, 0.5f);
+            vRt.anchorMin = new Vector2(0f, 1f);
+            vRt.anchorMax = new Vector2(0f, 1f);
             vRt.pivot = new Vector2(0.5f, 0.5f);
-            vRt.anchoredPosition = new Vector2(playBtnPos.x, vizY);
-            vRt.sizeDelta = new Vector2(328f, 52f);
+            vRt.anchoredPosition = new Vector2(barCenterPos.x, -310f);
+            vRt.sizeDelta = new Vector2(360f, 34f);
 
             HorizontalLayoutGroup hlg = vizRoot.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 6.5f;
+            hlg.spacing = 7f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = false;
             hlg.childControlHeight = false;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
-            int barCount = 26;
+            int barCount = 28;
             for (int i = 0; i < barCount; i++)
             {
                 GameObject barObj = new GameObject($"VizBar_{i}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -4445,7 +4241,7 @@ public class MusicPlayer : MonoBehaviour
                 Image barImg = barObj.GetComponent<Image>();
                 barImg.sprite = pillFillSprite;
                 barImg.type = Image.Type.Sliced;
-                barImg.color = new Color(0.85f, 0.88f, 0.96f, 0.55f);
+                barImg.color = new Color(0.56f, 0.60f, 0.70f, 0.55f);
                 barImg.raycastTarget = false;
 
                 visualizerBars.Add(barRt);
@@ -4454,21 +4250,106 @@ public class MusicPlayer : MonoBehaviour
         }
     }
 
-    private void BuildLoadingBannerCard(Canvas rootCanvas, Vector2 playBtnPos)
+    private void BuildTimeAndNewRoundRow(Transform parentTransform, Vector2 barCenterPos, float barWidth)
+    {
+        if (parentTransform == null) return;
+
+        float leftEdgeX = barCenterPos.x - barWidth * 0.5f;
+        float rightEdgeX = barCenterPos.x + barWidth * 0.5f;
+        float rowY = barCenterPos.y - 30f;
+
+        if (timeBarLabel != null)
+        {
+            timeBarLabel.transform.SetParent(parentTransform, false);
+            RectTransform tRt = timeBarLabel.rectTransform;
+            tRt.anchorMin = new Vector2(0f, 1f);
+            tRt.anchorMax = new Vector2(0f, 1f);
+            tRt.pivot = new Vector2(0f, 0.5f);
+            tRt.anchoredPosition = new Vector2(leftEdgeX, rowY);
+            tRt.sizeDelta = new Vector2(200f, 26f);
+            tRt.localScale = Vector3.one;
+
+            timeBarLabel.alignment = TextAlignmentOptions.MidlineLeft;
+            timeBarLabel.fontSize = 15.5f;
+            SharpenSingleTMP(timeBarLabel);
+        }
+
+        // Przycisk "Nowa runda" z ostrą proceduralną ikoną odświeżania obok tekstu
+        GameObject nrObj = new GameObject("InlineNewRoundButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        nrObj.transform.SetParent(parentTransform, false);
+
+        RectTransform nrRt = nrObj.GetComponent<RectTransform>();
+        nrRt.anchorMin = new Vector2(0f, 1f);
+        nrRt.anchorMax = new Vector2(0f, 1f);
+        nrRt.pivot = new Vector2(1f, 0.5f);
+        nrRt.anchoredPosition = new Vector2(rightEdgeX, rowY);
+        nrRt.sizeDelta = new Vector2(154f, 28f);
+
+        Image hitBg = nrObj.GetComponent<Image>();
+        hitBg.color = new Color(0f, 0f, 0f, 0.01f);
+
+        GameObject nrTxtObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        nrTxtObj.transform.SetParent(nrObj.transform, false);
+        RectTransform nrTxtRt = nrTxtObj.GetComponent<RectTransform>();
+        nrTxtRt.anchorMin = Vector2.zero;
+        nrTxtRt.anchorMax = Vector2.one;
+        nrTxtRt.offsetMin = Vector2.zero;
+        nrTxtRt.offsetMax = new Vector2(-24f, 0f);
+
+        TextMeshProUGUI nrTmp = nrTxtObj.GetComponent<TextMeshProUGUI>();
+        if (runtimeCrispFont != null) nrTmp.font = runtimeCrispFont;
+        nrTmp.text = "Nowa runda";
+        nrTmp.fontSize = 15.5f;
+        nrTmp.fontStyle = FontStyles.Bold;
+        nrTmp.color = colAccentCyan;
+        nrTmp.alignment = TextAlignmentOptions.MidlineRight;
+        nrTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        nrTmp.raycastTarget = false;
+        SharpenSingleTMP(nrTmp);
+
+        GameObject iconObj = new GameObject("RefreshIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        iconObj.transform.SetParent(nrObj.transform, false);
+        RectTransform icRt = iconObj.GetComponent<RectTransform>();
+        icRt.anchorMin = new Vector2(1f, 0.5f);
+        icRt.anchorMax = new Vector2(1f, 0.5f);
+        icRt.pivot = new Vector2(1f, 0.5f);
+        icRt.anchoredPosition = new Vector2(0f, 0f);
+        icRt.sizeDelta = new Vector2(17f, 17f);
+
+        Image icImg = iconObj.GetComponent<Image>();
+        icImg.sprite = refreshArrowSprite;
+        icImg.color = colAccentCyan;
+        icImg.raycastTarget = false;
+
+        inlineNewRoundBtn = nrObj.GetComponent<Button>();
+        ColorBlock cb = inlineNewRoundBtn.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1.25f, 1.35f, 1.45f, 1f);
+        cb.pressedColor = new Color(0.75f, 0.85f, 0.95f, 1f);
+        cb.fadeDuration = 0.06f;
+        inlineNewRoundBtn.colors = cb;
+        inlineNewRoundBtn.onClick.AddListener(StartNewRound);
+    }
+
+    // Popup ładowania dokładnie na środku POD głównym okienkiem gry
+    private void BuildLoadingBannerCard(Canvas rootCanvas)
     {
         if (rootCanvas == null || loadingBannerRt != null) return;
 
         GameObject bannerObj = new GameObject("TrackLoadingGlassPill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
         bannerObj.transform.SetParent(rootCanvas.transform, false);
 
+        float cardCenterY = mainCardRt != null ? mainCardRt.anchoredPosition.y : 18f;
+        float bottomOfCardY = cardCenterY - (CARD_HEIGHT * 0.5f);
+
         loadingBannerRt = bannerObj.GetComponent<RectTransform>();
         loadingBannerRt.anchorMin = new Vector2(0.5f, 0.5f);
         loadingBannerRt.anchorMax = new Vector2(0.5f, 0.5f);
-        loadingBannerRt.pivot = new Vector2(0.5f, 0.5f);
-        loadingBannerRt.anchoredPosition = new Vector2(playBtnPos.x, playBtnPos.y + 108f);
-        loadingBannerRt.sizeDelta = new Vector2(268f, 38f);
+        loadingBannerRt.pivot = new Vector2(0.5f, 1f);
+        loadingBannerRt.anchoredPosition = new Vector2(0f, bottomOfCardY - 16f);
+        loadingBannerRt.sizeDelta = new Vector2(284f, 42f);
 
-        ApplyGlassSurface(bannerObj, colSurfaceElevated, new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.36f), true);
+        ApplyGlassSurface(bannerObj, colSurfaceElevated, new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.42f), true);
 
         loadingBannerCanvasGroup = bannerObj.GetComponent<CanvasGroup>();
         loadingBannerCanvasGroup.alpha = 0f;
@@ -4480,8 +4361,8 @@ public class MusicPlayer : MonoBehaviour
         RectTransform mRt = maskObj.GetComponent<RectTransform>();
         mRt.anchorMin = Vector2.zero;
         mRt.anchorMax = Vector2.one;
-        mRt.offsetMin = new Vector2(10f, 1f);
-        mRt.offsetMax = new Vector2(-10f, -1f);
+        mRt.offsetMin = new Vector2(12f, 1f);
+        mRt.offsetMax = new Vector2(-12f, -1f);
 
         GameObject shimmerObj = new GameObject("ShimmerStreak", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         shimmerObj.transform.SetParent(mRt, false);
@@ -4490,11 +4371,11 @@ public class MusicPlayer : MonoBehaviour
         loadingShimmerRt.anchorMax = new Vector2(0.5f, 0f);
         loadingShimmerRt.pivot = new Vector2(0.5f, 0f);
         loadingShimmerRt.anchoredPosition = Vector2.zero;
-        loadingShimmerRt.sizeDelta = new Vector2(96f, 2.5f);
+        loadingShimmerRt.sizeDelta = new Vector2(110f, 2.5f);
 
         loadingShimmerImg = shimmerObj.GetComponent<Image>();
         loadingShimmerImg.sprite = vibrantBarGradientSprite;
-        loadingShimmerImg.color = new Color(1f, 1f, 1f, 0.85f);
+        loadingShimmerImg.color = new Color(1f, 1f, 1f, 0.88f);
         loadingShimmerImg.raycastTarget = false;
 
         GameObject spinObj = new GameObject("MiniSpinner", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -4503,7 +4384,7 @@ public class MusicPlayer : MonoBehaviour
         loadingMiniSpinnerRt.anchorMin = new Vector2(0f, 0.5f);
         loadingMiniSpinnerRt.anchorMax = new Vector2(0f, 0.5f);
         loadingMiniSpinnerRt.pivot = new Vector2(0.5f, 0.5f);
-        loadingMiniSpinnerRt.anchoredPosition = new Vector2(24f, 0f);
+        loadingMiniSpinnerRt.anchoredPosition = new Vector2(26f, 0f);
         loadingMiniSpinnerRt.sizeDelta = new Vector2(18f, 18f);
 
         loadingMiniSpinnerImg = spinObj.GetComponent<Image>();
@@ -4517,13 +4398,13 @@ public class MusicPlayer : MonoBehaviour
         RectTransform tRt = txtObj.GetComponent<RectTransform>();
         tRt.anchorMin = Vector2.zero;
         tRt.anchorMax = Vector2.one;
-        tRt.offsetMin = new Vector2(42f, 2f);
+        tRt.offsetMin = new Vector2(44f, 2f);
         tRt.offsetMax = new Vector2(-16f, -2f);
 
         loadingBannerTmp = txtObj.GetComponent<TextMeshProUGUI>();
         if (runtimeCrispFont != null) loadingBannerTmp.font = runtimeCrispFont;
         loadingBannerTmp.text = "Ładowanie utworu...";
-        loadingBannerTmp.fontSize = 13.5f;
+        loadingBannerTmp.fontSize = 14.5f;
         loadingBannerTmp.fontStyle = FontStyles.Bold;
         loadingBannerTmp.color = colTextPrimary;
         loadingBannerTmp.alignment = TextAlignmentOptions.MidlineLeft;
@@ -4580,6 +4461,11 @@ public class MusicPlayer : MonoBehaviour
 
         if (loadingBannerCanvasGroup.alpha <= 0.01f) return;
 
+        if (loadingBannerRt != null)
+        {
+            loadingBannerRt.SetAsLastSibling();
+        }
+
         if (loadingMiniSpinnerRt != null)
         {
             loadingMiniSpinnerRt.Rotate(0f, 0f, -380f * Time.deltaTime);
@@ -4622,7 +4508,7 @@ public class MusicPlayer : MonoBehaviour
                 ? (eightBitModeEnabled ? new Color(colEightBitAccent.r, colEightBitAccent.g, colEightBitAccent.b, 0.90f) : new Color(0.45f, 0.65f, 1.00f, 0.85f))
                 : (isLoadingNow
                     ? new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.45f + Mathf.Sin(Time.time * 4f) * 0.20f)
-                    : new Color(1f, 1f, 1f, 0.22f));
+                    : new Color(1f, 1f, 1f, 0.16f));
             proceduralPlayBorderImg.color = Color.Lerp(proceduralPlayBorderImg.color, targetBorder, Time.deltaTime * 10f);
         }
 
@@ -4647,7 +4533,7 @@ public class MusicPlayer : MonoBehaviour
         Color activeBarColor = eightBitModeEnabled
             ? new Color(0.28f, 0.92f, 0.80f, 0.95f)
             : new Color(0.55f, 0.72f, 1.00f, 0.95f);
-        Color idleBarColor = new Color(0.85f, 0.88f, 0.96f, 0.44f);
+        Color idleBarColor = new Color(0.56f, 0.60f, 0.70f, 0.55f);
 
         for (int i = 0; i < visualizerBars.Count; i++)
         {
@@ -4660,18 +4546,18 @@ public class MusicPlayer : MonoBehaviour
             if (isPlayingNow)
             {
                 int sampleIdx = Mathf.Clamp(distFromCenter * 2 + 1, 1, 34);
-                float intensity = spectrumSamples[sampleIdx] * (440f + distFromCenter * 48f);
-                targetHeight = Mathf.Clamp(5.5f + intensity, 5.5f, 52f);
+                float intensity = spectrumSamples[sampleIdx] * (420f + distFromCenter * 44f);
+                targetHeight = Mathf.Clamp(5.5f + intensity, 5.5f, 34f);
                 if (eightBitModeEnabled)
                 {
-                    targetHeight = Mathf.Round(targetHeight / 6f) * 6f;
-                    targetHeight = Mathf.Clamp(targetHeight, 6f, 52f);
+                    targetHeight = Mathf.Round(targetHeight / 5f) * 5f;
+                    targetHeight = Mathf.Clamp(targetHeight, 6f, 34f);
                 }
             }
             else if (isLoadingNow)
             {
                 float wave = Mathf.Sin(Time.time * 5.2f - distFromCenter * 0.45f);
-                targetHeight = 5.5f + Mathf.Max(0f, wave) * 11f;
+                targetHeight = 5.5f + Mathf.Max(0f, wave) * 9f;
             }
 
             float newH = Mathf.Lerp(bar.sizeDelta.y, targetHeight, Time.deltaTime * 18f);
@@ -4688,54 +4574,57 @@ public class MusicPlayer : MonoBehaviour
     }
 
     // =========================================================================
-    // BLOCZEK TŁA POD KOMUNIKATAMI FEEDBACKU
+    // DOLNY PASEK PODPOWIEDZI / FEEDBACKU OBOK GŁOŚNOŚCI
     // =========================================================================
 
-    private void SetupFeedbackBannerCard()
+    private void ShowDefaultInstructionBanner()
     {
-        if (feedbackText == null) return;
+        if (feedbackText == null || feedbackCanvasGroup == null) return;
 
-        RectTransform txtRt = feedbackText.rectTransform;
-        Transform targetParent = guessTableRootRt != null ? guessTableRootRt.parent : txtRt.parent;
+        feedbackText.text = "<color=#DDE2F0>Kliknij </color><color=#FFFFFF><b>Play</b></color><color=#DDE2F0>, włącz </color><color=#9E8CFF><b>OD TYŁU</b></color><color=#DDE2F0> lub </color><color=#2EE8C4><b>8-BIT</b></color><color=#DDE2F0>!</color>";
+        feedbackText.color = colTextPrimary;
+        feedbackCanvasGroup.alpha = 1f;
 
-        float extraBottomMargin = 76f;
+        if (feedbackBannerFillImg != null)
+            feedbackBannerFillImg.color = colSurfaceDark;
+        if (feedbackBannerBorderImg != null)
+            feedbackBannerBorderImg.color = colBorderSubtle;
+    }
 
-        if (guessTableRootRt != null)
-        {
-            float tableBottomY = guessTableRootRt.anchoredPosition.y - guessTableRootRt.sizeDelta.y;
-            feedbackStartPos = new Vector2(guessTableRootRt.anchoredPosition.x, tableBottomY - extraBottomMargin);
-        }
-        else
-        {
-            feedbackStartPos = new Vector2(0f, txtRt.anchoredPosition.y + centralControlsOffsetY - 40f);
-        }
+    private void SetupFeedbackBannerCard(Transform parentTransform)
+    {
+        if (feedbackText == null || parentTransform == null) return;
+
+        float leftEdge = INNER_PAD + VOLUME_BASE_WIDTH * GetEffectiveVolumeScale() + 16f;
+        float rightEdge = INNER_PAD;
+        feedbackStartPos = new Vector2((leftEdge - rightEdge) * 0.5f, 28f + 26f);
 
         GameObject bannerObj = new GameObject("FeedbackBannerCard", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
-        bannerObj.transform.SetParent(targetParent, false);
-        bannerObj.transform.SetAsLastSibling();
+        bannerObj.transform.SetParent(parentTransform, false);
 
         feedbackBannerRt = bannerObj.GetComponent<RectTransform>();
-        feedbackBannerRt.anchorMin = new Vector2(0.5f, 0.5f);
-        feedbackBannerRt.anchorMax = new Vector2(0.5f, 0.5f);
-        feedbackBannerRt.pivot = new Vector2(0.5f, 0.5f);
-        feedbackBannerRt.anchoredPosition = feedbackStartPos;
-        feedbackBannerRt.sizeDelta = new Vector2(360f, 48f);
+        feedbackBannerRt.anchorMin = new Vector2(0f, 0f);
+        feedbackBannerRt.anchorMax = new Vector2(1f, 0f);
+        feedbackBannerRt.pivot = new Vector2(0.5f, 0f);
+        feedbackBannerRt.offsetMin = new Vector2(leftEdge, 28f);
+        feedbackBannerRt.offsetMax = new Vector2(-rightEdge, 28f + 52f);
 
         feedbackBannerFillImg = bannerObj.GetComponent<Image>();
-        feedbackBannerBorderImg = ApplyGlassSurface(bannerObj, colSurfaceElevated, colBorderSubtle, true);
+        feedbackBannerBorderImg = ApplyGlassSurface(bannerObj, colSurfaceDark, colBorderSubtle, true);
 
         feedbackCanvasGroup = bannerObj.GetComponent<CanvasGroup>();
-        feedbackCanvasGroup.alpha = 0f;
+        feedbackCanvasGroup.alpha = 1f;
         feedbackCanvasGroup.blocksRaycasts = false;
         feedbackCanvasGroup.interactable = false;
 
+        RectTransform txtRt = feedbackText.rectTransform;
         txtRt.SetParent(feedbackBannerRt, false);
         txtRt.SetAsLastSibling();
         txtRt.anchorMin = Vector2.zero;
         txtRt.anchorMax = Vector2.one;
         txtRt.pivot = new Vector2(0.5f, 0.5f);
-        txtRt.offsetMin = new Vector2(22f, 4f);
-        txtRt.offsetMax = new Vector2(-22f, -4f);
+        txtRt.offsetMin = new Vector2(20f, 4f);
+        txtRt.offsetMax = new Vector2(-20f, -4f);
         txtRt.localScale = Vector3.one;
 
         feedbackText.margin = Vector4.zero;
@@ -4745,7 +4634,7 @@ public class MusicPlayer : MonoBehaviour
         feedbackText.alignment = TextAlignmentOptions.Center;
         feedbackText.verticalAlignment = VerticalAlignmentOptions.Middle;
         feedbackText.textWrappingMode = TextWrappingModes.NoWrap;
-        if (feedbackText.fontSize > 24f) feedbackText.fontSize = 19.5f;
+        feedbackText.fontSize = 16.5f;
         feedbackText.alpha = 1f;
         SharpenSingleTMP(feedbackText);
 
@@ -4765,7 +4654,7 @@ public class MusicPlayer : MonoBehaviour
 
         if (coverAmbientGlowImg != null)
         {
-            float glowAlpha = (won || lost) ? 0.34f : 0.16f;
+            float glowAlpha = (won || lost) ? 0.34f : 0.14f;
             coverAmbientGlowImg.color = new Color(currentAmbientColor.r, currentAmbientColor.g, currentAmbientColor.b, glowAlpha);
         }
     }
@@ -4815,7 +4704,7 @@ public class MusicPlayer : MonoBehaviour
         else
         {
             placeholderTmp.color = colTextSecondary;
-            placeholderTmp.text = "Wpisz wykonawcę lub tytuł...";
+            placeholderTmp.text = "Wpisz wykonawcę lub tytuł (np. Gibbs)...";
         }
     }
 
@@ -4842,9 +4731,8 @@ public class MusicPlayer : MonoBehaviour
         if (guessActionBtnTmp != null)
         {
             guessActionBtnTmp.text = targetText;
-            guessActionBtnTmp.enableAutoSizing = true;
-            guessActionBtnTmp.fontSizeMin = 12f;
-            guessActionBtnTmp.fontSizeMax = 16f;
+            guessActionBtnTmp.enableAutoSizing = false;
+            guessActionBtnTmp.fontSize = 15.5f;
         }
 
         if (guessActionBtnLegacyText != null)
@@ -4857,13 +4745,8 @@ public class MusicPlayer : MonoBehaviour
     // PASEK POSTĘPU Z GRADIENTEM I OPISAMI CZASU NAD BELKAMI
     // =========================================================================
 
-    private void BuildPerfectProgressBar()
+    private void BuildPerfectProgressBar(Transform parentTransform, Vector2 barCenterPos, float barWidth)
     {
-        if (playbackBar == null && unlockedBar == null) return;
-
-        Slider refSlider = playbackBar != null ? playbackBar : unlockedBar;
-        RectTransform refRt = refSlider.GetComponent<RectTransform>();
-
         if (playbackBar != null)
         {
             foreach (Graphic g in playbackBar.GetComponentsInChildren<Graphic>(true))
@@ -4880,19 +4763,14 @@ public class MusicPlayer : MonoBehaviour
         barStageLabels.Clear();
 
         GameObject containerObj = new GameObject("CustomProgressBar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        containerObj.transform.SetParent(refRt.parent, false);
-        containerObj.transform.SetSiblingIndex(refRt.GetSiblingIndex());
+        containerObj.transform.SetParent(parentTransform, false);
 
         customBarContainer = containerObj.GetComponent<RectTransform>();
-        customBarContainer.anchorMin = refRt.anchorMin;
-        customBarContainer.anchorMax = refRt.anchorMax;
-        customBarContainer.pivot = refRt.pivot;
-        customBarContainer.anchoredPosition = refRt.anchoredPosition;
-
-        float barWidth = Mathf.Max(refRt.rect.width, 590f);
-        float barHeight = 13f;
-        customBarContainer.sizeDelta = new Vector2(barWidth, barHeight);
-        customBarContainer.localScale = refRt.localScale;
+        customBarContainer.anchorMin = new Vector2(0f, 1f);
+        customBarContainer.anchorMax = new Vector2(0f, 1f);
+        customBarContainer.pivot = new Vector2(0.5f, 0.5f);
+        customBarContainer.anchoredPosition = barCenterPos;
+        customBarContainer.sizeDelta = new Vector2(barWidth, 12f);
 
         ApplyGlassSurface(containerObj, sliderTrackBgColor, sliderOutlineColor, true);
 
@@ -4918,7 +4796,7 @@ public class MusicPlayer : MonoBehaviour
         customUnlockedFillImg.fillMethod = Image.FillMethod.Horizontal;
         customUnlockedFillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
         customUnlockedFillImg.fillAmount = 0f;
-        customUnlockedFillImg.color = new Color(1f, 1f, 1f, 0.25f);
+        customUnlockedFillImg.color = new Color(1f, 1f, 1f, 0.28f);
         customUnlockedFillImg.raycastTarget = false;
 
         GameObject playFillObj = new GameObject("PlaybackFill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -4957,7 +4835,7 @@ public class MusicPlayer : MonoBehaviour
                 tickRt.sizeDelta = new Vector2(2f, 0f);
 
                 Image tickImg = tickObj.GetComponent<Image>();
-                tickImg.color = new Color(1f, 1f, 1f, 0.36f);
+                tickImg.color = new Color(1f, 1f, 1f, 0.30f);
                 tickImg.raycastTarget = false;
 
                 barStageMarkers.Add(tickObj);
@@ -4977,13 +4855,13 @@ public class MusicPlayer : MonoBehaviour
             else
                 lblRt.pivot = new Vector2(0.5f, 0f);
 
-            lblRt.anchoredPosition = new Vector2(0f, 5f);
-            lblRt.sizeDelta = new Vector2(48f, 18f);
+            lblRt.anchoredPosition = new Vector2(0f, 7f);
+            lblRt.sizeDelta = new Vector2(48f, 20f);
 
             TextMeshProUGUI lblTmp = lblObj.GetComponent<TextMeshProUGUI>();
             if (runtimeCrispFont != null) lblTmp.font = runtimeCrispFont;
-            lblTmp.text = $"{tVal:0.#}s";
-            lblTmp.fontSize = 12f;
+            lblTmp.text = FormatSecondsComma(tVal);
+            lblTmp.fontSize = 13f;
             lblTmp.fontStyle = FontStyles.Bold;
             lblTmp.color = new Color(0.54f, 0.58f, 0.68f, 0.85f);
             lblTmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -5032,7 +4910,6 @@ public class MusicPlayer : MonoBehaviour
             timeBarLabel.richText = true;
             timeBarLabel.color = colTextSecondary;
             timeBarLabel.fontStyle = FontStyles.Normal;
-            if (timeBarLabel.fontSize > 16f) timeBarLabel.fontSize = 14.5f;
             SharpenSingleTMP(timeBarLabel);
         }
 
@@ -5053,29 +4930,26 @@ public class MusicPlayer : MonoBehaviour
     }
 
     // =========================================================================
-    // OKŁADKA ALBUMU (SZKLANA RAMKA + AMBIENT GLOW + ODSŁANIANIE)
+    // OKŁADKA ALBUMU (SZKLANA RAMKA + PODPIS SIATKI PIKSELI POD SPODEM)
     // =========================================================================
 
-    private void SetupAlbumCoverPresentation()
+    private void SetupAlbumCoverPresentation(Transform parentTransform)
     {
-        if (albumCover == null) return;
-
-        RectTransform coverRt = albumCover.rectTransform;
+        if (parentTransform == null) return;
 
         if (coverFrameObj == null)
         {
             coverFrameObj = new GameObject("AlbumCoverFrame", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            coverFrameObj.transform.SetParent(coverRt.parent, false);
-            coverFrameObj.transform.SetSiblingIndex(coverRt.GetSiblingIndex());
+            coverFrameObj.transform.SetParent(parentTransform, false);
 
             RectTransform frameRt = coverFrameObj.GetComponent<RectTransform>();
-            frameRt.anchorMin = coverRt.anchorMin;
-            frameRt.anchorMax = coverRt.anchorMax;
-            frameRt.pivot = coverRt.pivot;
-            frameRt.anchoredPosition = coverRt.anchoredPosition;
-            frameRt.localScale = coverRt.localScale;
-            initialCoverFrameScale = coverRt.localScale;
-            frameRt.sizeDelta = coverRt.sizeDelta + new Vector2(18f, 18f);
+            frameRt.anchorMin = new Vector2(1f, 1f);
+            frameRt.anchorMax = new Vector2(1f, 1f);
+            frameRt.pivot = new Vector2(1f, 1f);
+            frameRt.anchoredPosition = new Vector2(-68f, -136f);
+            frameRt.localScale = Vector3.one;
+            initialCoverFrameScale = Vector3.one;
+            frameRt.sizeDelta = new Vector2(240f, 240f);
 
             GameObject glowObj = new GameObject("CoverAmbientGlow", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             glowObj.transform.SetParent(frameRt, false);
@@ -5083,20 +4957,33 @@ public class MusicPlayer : MonoBehaviour
             RectTransform glowRt = glowObj.GetComponent<RectTransform>();
             glowRt.anchorMin = new Vector2(0.5f, 0.5f);
             glowRt.anchorMax = new Vector2(0.5f, 0.5f);
-            glowRt.sizeDelta = frameRt.sizeDelta + new Vector2(140f, 140f);
+            glowRt.sizeDelta = frameRt.sizeDelta + new Vector2(110f, 110f);
 
             coverAmbientGlowImg = glowObj.GetComponent<Image>();
             coverAmbientGlowImg.sprite = radialGlowSprite;
-            coverAmbientGlowImg.color = new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.16f);
+            coverAmbientGlowImg.color = new Color(accentPrimaryColor.r, accentPrimaryColor.g, accentPrimaryColor.b, 0.14f);
             coverAmbientGlowImg.raycastTarget = false;
 
             coverFrameBorderImg = ApplyGlassSurface(coverFrameObj, colSurfaceDark, colBorderSubtle, false);
 
-            coverRt.SetParent(frameRt, true);
-            coverRt.anchorMin = new Vector2(0.5f, 0.5f);
-            coverRt.anchorMax = new Vector2(0.5f, 0.5f);
+            if (albumCover == null)
+            {
+                GameObject rawObj = new GameObject("ProceduralAlbumCover", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+                rawObj.transform.SetParent(frameRt, false);
+                albumCover = rawObj.GetComponent<RawImage>();
+                albumCover.raycastTarget = false;
+            }
+            else
+            {
+                albumCover.transform.SetParent(frameRt, false);
+            }
+
+            RectTransform coverRt = albumCover.rectTransform;
+            coverRt.anchorMin = Vector2.zero;
+            coverRt.anchorMax = Vector2.one;
             coverRt.pivot = new Vector2(0.5f, 0.5f);
-            coverRt.anchoredPosition = Vector2.zero;
+            coverRt.offsetMin = new Vector2(12f, 12f);
+            coverRt.offsetMax = new Vector2(-12f, -12f);
             coverRt.localScale = Vector3.one;
 
             GameObject qObj = new GameObject("MysteryQuestionMark", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -5110,33 +4997,48 @@ public class MusicPlayer : MonoBehaviour
 
             coverMysteryQuestionText = qObj.GetComponent<TextMeshProUGUI>();
             coverMysteryQuestionText.text = "?";
-            coverMysteryQuestionText.fontSize = Mathf.Clamp(coverRt.rect.height * 0.48f, 36f, 72f);
+            coverMysteryQuestionText.fontSize = 54f;
             coverMysteryQuestionText.fontStyle = FontStyles.Bold;
-            coverMysteryQuestionText.color = new Color(0.95f, 0.96f, 0.99f, 0.88f);
+            coverMysteryQuestionText.color = new Color(0.95f, 0.96f, 0.99f, 0.92f);
             coverMysteryQuestionText.alignment = TextAlignmentOptions.Center;
             coverMysteryQuestionText.raycastTarget = false;
             SharpenSingleTMP(coverMysteryQuestionText);
 
+            GameObject gridLblObj = new GameObject("CoverGridInfoLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+            gridLblObj.transform.SetParent(parentTransform, false);
+            RectTransform glRt = gridLblObj.GetComponent<RectTransform>();
+            glRt.anchorMin = new Vector2(1f, 1f);
+            glRt.anchorMax = new Vector2(1f, 1f);
+            glRt.pivot = new Vector2(0.5f, 1f);
+            glRt.anchoredPosition = new Vector2(-68f - 120f, -386f);
+            glRt.sizeDelta = new Vector2(260f, 24f);
+
+            coverGridInfoTmp = gridLblObj.GetComponent<TextMeshProUGUI>();
+            if (runtimeCrispFont != null) coverGridInfoTmp.font = runtimeCrispFont;
+            coverGridInfoTmp.text = "Siatka: 8×8 px (1/5)";
+            coverGridInfoTmp.fontSize = 14.5f;
+            coverGridInfoTmp.fontStyle = FontStyles.Bold;
+            coverGridInfoTmp.color = colTextSecondary;
+            coverGridInfoTmp.alignment = TextAlignmentOptions.Center;
+            coverGridInfoTmp.raycastTarget = false;
+            SharpenSingleTMP(coverGridInfoTmp);
+
             if (songTitleDisplay != null)
             {
                 RectTransform titleRt = songTitleDisplay.rectTransform;
-                titleRt.SetParent(frameRt, false);
-                titleRt.anchorMin = new Vector2(0.5f, 0f);
-                titleRt.anchorMax = new Vector2(0.5f, 0f);
+                titleRt.SetParent(parentTransform, false);
+                titleRt.anchorMin = new Vector2(1f, 1f);
+                titleRt.anchorMax = new Vector2(1f, 1f);
                 titleRt.pivot = new Vector2(0.5f, 1f);
-                titleRt.anchoredPosition = new Vector2(0f, -16f);
-                titleRt.sizeDelta = new Vector2(Mathf.Max(frameRt.rect.width + 110f, 320f), 96f);
+                titleRt.anchoredPosition = new Vector2(-68f - 120f, -384f);
+                titleRt.sizeDelta = new Vector2(320f, 54f);
+                songTitleDisplay.fontSize = 15.5f;
                 songTitleDisplay.alignment = TextAlignmentOptions.Top;
             }
         }
-        else
-        {
-            RectTransform frameRt = coverFrameObj.GetComponent<RectTransform>();
-            frameRt.sizeDelta = coverRt.sizeDelta + new Vector2(18f, 18f);
-        }
 
         coverFrameObj.SetActive(true);
-        albumCover.gameObject.SetActive(true);
+        if (albumCover != null) albumCover.gameObject.SetActive(true);
     }
 
     private void UpdateCoverMysteryState()
@@ -5146,6 +5048,16 @@ public class MusicPlayer : MonoBehaviour
         if (coverFrameObj != null) coverFrameObj.SetActive(true);
         albumCover.gameObject.SetActive(true);
 
+        int[] pixelSteps = { 8, 12, 18, 26, 38 };
+        int clampedIdx = Mathf.Clamp(timeIndex, 0, pixelSteps.Length - 1);
+        int res = pixelSteps[clampedIdx];
+
+        if (coverGridInfoTmp != null)
+        {
+            coverGridInfoTmp.gameObject.SetActive(!won && !lost && !artistGuessedInThisRound);
+            coverGridInfoTmp.text = $"Siatka: {res}×{res} px ({clampedIdx + 1}/{playTimes.Length})";
+        }
+
         if (currentFullCoverTex == null)
         {
             albumCover.texture = null;
@@ -5154,14 +5066,11 @@ public class MusicPlayer : MonoBehaviour
             return;
         }
 
-        int[] pixelSteps = { 8, 12, 18, 26, 38 };
-        int res = pixelSteps[Mathf.Clamp(timeIndex, 0, pixelSteps.Length - 1)];
-
         if (currentPixelatedCoverTex != null) Destroy(currentPixelatedCoverTex);
         currentPixelatedCoverTex = CreatePixelatedTexture(currentFullCoverTex, res);
 
         albumCover.texture = currentPixelatedCoverTex;
-        albumCover.color = new Color(0.78f, 0.80f, 0.88f, 1f);
+        albumCover.color = new Color(0.84f, 0.86f, 0.92f, 1f);
 
         if (coverMysteryQuestionText != null)
         {
@@ -5348,12 +5257,12 @@ public class MusicPlayer : MonoBehaviour
             RectTransform textRt = textObj.GetComponent<RectTransform>();
             textRt.anchorMin = Vector2.zero;
             textRt.anchorMax = Vector2.one;
-            textRt.offsetMin = new Vector2(12f, 2f);
+            textRt.offsetMin = new Vector2(14f, 2f);
             textRt.offsetMax = new Vector2(-10f, -2f);
 
             TextMeshProUGUI tmp = textObj.GetComponent<TextMeshProUGUI>();
             if (fontToUse != null) tmp.font = fontToUse;
-            tmp.fontSize = 14.5f;
+            tmp.fontSize = 15f;
             tmp.color = colTextPrimary;
             tmp.alignment = TextAlignmentOptions.MidlineLeft;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -5397,8 +5306,6 @@ public class MusicPlayer : MonoBehaviour
                 });
             }
         }
-
-        Debug.Log($"<color=cyan>[AUTOCOMPLETE] Zbudowano bazę {allSuggestions.Count} podpowiedzi.</color>");
     }
 
     private string FormatPrettySuggestion(SongSuggestion item, string rawInput)
@@ -5570,7 +5477,6 @@ public class MusicPlayer : MonoBehaviour
 
     private IEnumerator FetchSpecificPlaylistAndPickSong(string uId, string playlistName)
     {
-        Debug.Log($"<color=cyan>[DEEZER] Rozpoczynam wyszukiwanie playlisty dla User ID: {uId}, Playlist: {playlistName}</color>");
         SetLoadingStatus("Szukanie playlisty...");
 
         string url = $"https://api.deezer.com/user/{uId}/playlists?limit=100";
@@ -5582,7 +5488,6 @@ public class MusicPlayer : MonoBehaviour
 
             if (www.result != UnityWebRequest.Result.Success)
             {
-                Debug.LogError($"<color=red>[BŁĄD API] Błąd połączenia z API Deezer: {www.error}</color>");
                 SetLoadingStatus("Błąd połączenia z Deezer!");
                 yield break;
             }
@@ -5612,18 +5517,15 @@ public class MusicPlayer : MonoBehaviour
 
                 if (foundPlaylist != null)
                 {
-                    Debug.Log($"<color=green>[DEEZER] Znaleziono playlistę! ID: {foundPlaylist.id}</color>");
                     yield return StartCoroutine(FetchPlaylistTracks(foundPlaylist.id.ToString()));
                 }
                 else
                 {
-                    Debug.LogWarning("<color=orange>[DEEZER] Nie znaleziono wskazanej playlisty o takiej nazwie!</color>");
                     SetLoadingStatus($"Nie znaleziono playlisty: {playlistName}");
                 }
             }
             else
             {
-                Debug.LogWarning("<color=orange>[DEEZER] Brak playlist dla podanego użytkownika lub zły User ID!</color>");
                 SetLoadingStatus("Brak playlist użytkownika!");
             }
         }
@@ -5631,7 +5533,6 @@ public class MusicPlayer : MonoBehaviour
 
     private IEnumerator FetchPlaylistTracks(string playlistId)
     {
-        Debug.Log($"<color=cyan>[DEEZER] Pobieranie utworów z playlisty ID: {playlistId}</color>");
         SetLoadingStatus("Pobieranie playlisty...");
         string url = $"https://api.deezer.com/playlist/{playlistId}";
         using (UnityWebRequest www = UnityWebRequest.Get(url))
@@ -5642,7 +5543,6 @@ public class MusicPlayer : MonoBehaviour
 
             if (www.result != UnityWebRequest.Result.Success)
             {
-                Debug.LogError($"<color=red>[BŁĄD API] Nie udało się pobrać utworów: {www.error}</color>");
                 SetLoadingStatus("Błąd pobierania utworów!");
                 yield break;
             }
@@ -5659,13 +5559,10 @@ public class MusicPlayer : MonoBehaviour
                 );
 
                 BuildSuggestionsList(playlistFull.tracks.data);
-
-                Debug.Log($"<color=green>[DEEZER] Pobrano pomyślnie. Liczba utworów z linkiem preview: {cachedValidTracks.Count}</color>");
                 LoadNextTrack();
             }
             else
             {
-                Debug.LogWarning("<color=orange>[DEEZER] Playlista jest pusta lub struktura JSON jest niepoprawna.</color>");
                 SetLoadingStatus("Pusta playlista!");
             }
         }
@@ -5710,7 +5607,6 @@ public class MusicPlayer : MonoBehaviour
 
     private IEnumerator SafeLoadTrackRoutine()
     {
-        Debug.Log("<color=cyan>[ŁADOWANIE] Uruchomiono SafeLoadTrackRoutine...</color>");
         SetLoadingStatus("Ładowanie utworu...");
         if (guessInputField != null) guessInputField.interactable = true;
         HideSuggestions();
@@ -5757,7 +5653,6 @@ public class MusicPlayer : MonoBehaviour
                         }
                         else
                         {
-                            Debug.LogWarning($"<color=yellow>[POMINIĘTO] Brak aktywnego preview w API dla: {randomTrack.title}. Losuję kolejny...</color>");
                             cachedValidTracks.RemoveAt(randomIndex);
                             yield return null;
                             continue;
@@ -5778,8 +5673,6 @@ public class MusicPlayer : MonoBehaviour
             rawSongTitle = randomTrack.title != null ? Regex.Replace(randomTrack.title, @"\s*\(.*?\)", "").Trim() : "Nieznany";
             correctAnswer = $"<size=108%><b>{rawSongTitle}</b></size>\n<size=86%><color=#A4ACBE>{rawArtistName}</color></size>";
 
-            Debug.Log($"<color=cyan>[ŁADOWANIE] Próba #{safetyCounter}: {rawArtistName} - {rawSongTitle}</color>");
-
             byte[] rawAudioBytes = null;
             using (UnityWebRequest byteReq = UnityWebRequest.Get(previewUrlToUse))
             {
@@ -5794,7 +5687,6 @@ public class MusicPlayer : MonoBehaviour
 
             if (!IsValidAudioData(rawAudioBytes, out AudioType audioType, out string ext))
             {
-                Debug.LogWarning($"<color=yellow>[POMINIĘTO] Plik z Deezera dla '{rawSongTitle}' jest pusty lub ma nieobsługiwany format. Losuję kolejny...</color>");
                 cachedValidTracks.RemoveAt(randomIndex);
                 yield return null;
                 continue;
@@ -5807,9 +5699,9 @@ public class MusicPlayer : MonoBehaviour
                 File.WriteAllBytes(tempFilePath, rawAudioBytes);
                 fileSaved = true;
             }
-            catch (System.Exception ex)
+            catch
             {
-                Debug.LogWarning($"<color=orange>[PLIK] Nie udało się zapisać pliku tymczasowego: {ex.Message}</color>");
+                fileSaved = false;
             }
 
             if (!fileSaved)
@@ -5849,20 +5741,17 @@ public class MusicPlayer : MonoBehaviour
                         }
 
                         UpdateGuessButtonLabel();
-                        Debug.Log($"<color=green>[SUKCES] Pomyślnie załadowano utwór: {rawArtistName} - {rawSongTitle}</color>");
                         loadTrackRoutine = null;
                         yield break;
                     }
                 }
             }
 
-            Debug.LogWarning($"<color=yellow>[POMINIĘTO] Nie udało się zdekodować utworu: {rawSongTitle}. Losuję kolejny...</color>");
             cachedValidTracks.RemoveAt(randomIndex);
             yield return null;
         }
 
         loadTrackRoutine = null;
-        Debug.LogError("<color=red>[ALARM] Nie udało się załadować żadnego utworu! Ponawiam pobieranie playlisty...</color>");
         SetLoadingStatus("Odświeżanie playlisty...");
         yield return new WaitForSeconds(1f);
         StartCoroutine(FetchSpecificPlaylistAndPickSong(userId, targetPlaylistName));
@@ -5886,12 +5775,6 @@ public class MusicPlayer : MonoBehaviour
                     currentFullCoverTex = tex;
                     targetAmbientColor = ExtractDominantAccentColor(currentFullCoverTex);
 
-                    if (songHistory.Count > 0 && songHistory[0].trackId == currentTrackId && songHistory[0].coverTexture == null)
-                    {
-                        songHistory[0].coverTexture = currentFullCoverTex;
-                        RefreshJukeboxHistoryUI();
-                    }
-
                     if (won || lost)
                     {
                         albumCover.texture = currentFullCoverTex;
@@ -5913,6 +5796,11 @@ public class MusicPlayer : MonoBehaviour
 
     private void RevealAnswerAndCover(bool isSuccess)
     {
+        if (coverGridInfoTmp != null)
+        {
+            coverGridInfoTmp.gameObject.SetActive(false);
+        }
+
         if (songTitleDisplay != null)
         {
             songTitleDisplay.text = correctAnswer;
@@ -5930,6 +5818,11 @@ public class MusicPlayer : MonoBehaviour
 
     private void RevealPartialArtistUnderCover()
     {
+        if (coverGridInfoTmp != null)
+        {
+            coverGridInfoTmp.gameObject.SetActive(false);
+        }
+
         if (songTitleDisplay != null)
         {
             songTitleDisplay.text = $"<size=76%><color=#FAD05A>WYKONAWCA TRAFIONY</color></size>\n<size=104%><color=#F4F6FA><b>{rawArtistName}</b></color></size>";
@@ -6258,17 +6151,17 @@ public class MusicPlayer : MonoBehaviour
     {
         if (scoreText != null)
         {
-            scoreText.text = $"<color=#8E96AA>PUNKTY</color>   <color=#F4F6FA><b>{currentScore}</b></color>";
+            scoreText.text = $"<color=#8E96AA>PUNKTY</color>  <color=#F4F6FA><b>{currentScore}</b></color>";
             RefreshStatBadgeSize(scoreText);
         }
         if (streakText != null)
         {
-            streakText.text = $"<color=#8E96AA>SERIA</color>   <color=#A594FF><b>{currentStreak}x</b></color>";
+            streakText.text = $"<color=#8E96AA>SERIA</color>  <color=#A594FF><b>{currentStreak}x</b></color>";
             RefreshStatBadgeSize(streakText);
         }
         if (highScoreText != null)
         {
-            highScoreText.text = $"<color=#8E96AA>REKORD</color>   <color=#FAD05A><b>{highScore}</b></color>";
+            highScoreText.text = $"<color=#8E96AA>REKORD</color>  <color=#FAD05A><b>{highScore}</b></color>";
             RefreshStatBadgeSize(highScoreText);
         }
     }
@@ -6321,7 +6214,6 @@ public class MusicPlayer : MonoBehaviour
 
         if (!isLoaded || won || lost)
         {
-            Debug.LogWarning($"[PLAY] Nie można teraz odtworzyć (isLoaded={isLoaded}, won={won}, lost={lost})");
             return;
         }
 
@@ -6442,24 +6334,16 @@ public class MusicPlayer : MonoBehaviour
         RectTransform animRt = feedbackBannerRt != null ? feedbackBannerRt : feedbackText.rectTransform;
 
         feedbackText.text = message;
-        feedbackText.color = Color.Lerp(color, Color.white, 0.32f);
+        feedbackText.color = Color.Lerp(color, Color.white, 0.35f);
         feedbackText.alpha = 1f;
-        feedbackText.ForceMeshUpdate();
-
-        if (feedbackBannerRt != null)
-        {
-            float bannerW = Mathf.Clamp(feedbackText.preferredWidth + 56f, 240f, 720f);
-            float bannerH = Mathf.Max(feedbackText.preferredHeight + 22f, 44f);
-            feedbackBannerRt.sizeDelta = new Vector2(bannerW, bannerH);
-        }
 
         if (feedbackBannerFillImg != null)
         {
             feedbackBannerFillImg.color = new Color(
-                0.06f + color.r * 0.14f,
-                0.07f + color.g * 0.14f,
-                0.10f + color.b * 0.14f,
-                0.95f
+                0.08f + color.r * 0.14f,
+                0.09f + color.g * 0.14f,
+                0.13f + color.b * 0.14f,
+                0.96f
             );
         }
 
@@ -6473,55 +6357,27 @@ public class MusicPlayer : MonoBehaviour
             feedbackCanvasGroup.alpha = 1f;
         }
 
-        animRt.anchoredPosition = feedbackStartPos;
         animRt.localScale = Vector3.one;
         StartCoroutine(Flash(color));
 
         if (keepVisibleOnScreen)
         {
-            float t = 0f, duration = 0.4f;
+            float t = 0f, duration = 0.35f;
             while (t < duration)
             {
                 t += Time.deltaTime;
                 float k = Mathf.Clamp01(t / duration);
-                animRt.localScale = Vector3.one * Mathf.LerpUnclamped(0.72f, 1f, EaseOutBack(k));
+                animRt.localScale = Vector3.one * Mathf.LerpUnclamped(0.92f, 1f, EaseOutBack(k));
                 yield return null;
             }
             animRt.localScale = Vector3.one;
         }
         else
         {
-            float t = 0f, duration = 0.36f;
-            while (t < duration)
+            yield return new WaitForSeconds(2.2f);
+            if (!won && !lost)
             {
-                t += Time.deltaTime;
-                float k = t / duration;
-                float offset = Mathf.Sin(k * 36f) * (1f - k) * 12f;
-                animRt.anchoredPosition = feedbackStartPos + new Vector2(offset, 0f);
-                yield return null;
-            }
-            animRt.anchoredPosition = feedbackStartPos;
-
-            if (!lost)
-            {
-                yield return new WaitForSeconds(1.6f);
-                float fade = 0.45f;
-                t = 0f;
-                while (t < fade)
-                {
-                    t += Time.deltaTime;
-                    float a = 1f - Mathf.Clamp01(t / fade);
-                    if (feedbackCanvasGroup != null)
-                        feedbackCanvasGroup.alpha = a;
-                    else
-                        feedbackText.alpha = a;
-                    yield return null;
-                }
-
-                if (feedbackCanvasGroup != null)
-                    feedbackCanvasGroup.alpha = 0f;
-                else
-                    feedbackText.alpha = 0f;
+                ShowDefaultInstructionBanner();
             }
         }
         feedbackRoutine = null;
@@ -6554,7 +6410,7 @@ public class MusicPlayer : MonoBehaviour
     private IEnumerator Flash(Color color)
     {
         if (flashOverlay == null) yield break;
-        float t = 0f, duration = 0.35f, startAlpha = 0.16f;
+        float t = 0f, duration = 0.35f, startAlpha = 0.14f;
         while (t < duration)
         {
             t += Time.deltaTime;
@@ -6655,6 +6511,7 @@ public class MusicPlayer : MonoBehaviour
         UpdateGuessButtonLabel();
         UpdateReverseButtonUI();
         UpdateEightBitButtonUI();
+        ShowDefaultInstructionBanner();
 
         if (playRoutine != null)
         {
@@ -6669,16 +6526,6 @@ public class MusicPlayer : MonoBehaviour
         }
 
         ClearLoadedClips();
-
-        if (feedbackCanvasGroup != null)
-        {
-            feedbackCanvasGroup.alpha = 0f;
-        }
-        else if (feedbackText != null)
-        {
-            feedbackText.alpha = 0f;
-        }
-
         SetupBars();
         UpdateProgress(0f);
 
@@ -6848,7 +6695,6 @@ public class MusicPlayer : MonoBehaviour
         christmasDecorCanvasGroup.blocksRaycasts = false;
         christmasDecorCanvasGroup.interactable = false;
 
-        // 1. Padający śnieg (2 warstwy głębi)
         snowflakes.Clear();
         GameObject snowLayer = new GameObject("SnowLayer", typeof(RectTransform));
         snowLayer.transform.SetParent(christmasDecorRootRt, false);
@@ -6895,7 +6741,6 @@ public class MusicPlayer : MonoBehaviour
             });
         }
 
-        // 2. Spadająca gwiazda
         GameObject starObj = new GameObject("ShootingStar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         starObj.transform.SetParent(christmasDecorRootRt, false);
         shootingStarRt = starObj.GetComponent<RectTransform>();
@@ -6909,7 +6754,6 @@ public class MusicPlayer : MonoBehaviour
         shootingStarImg.raycastTarget = false;
         shootingStarTimer = Random.Range(2.5f, 6.0f);
 
-        // 3. Lampki choinkowe przy górnej krawędzi ekranu
         fairyBulbs.Clear();
         GameObject lightsRoot = new GameObject("FairyLightsTopBar", typeof(RectTransform));
         lightsRoot.transform.SetParent(christmasDecorRootRt, false);
