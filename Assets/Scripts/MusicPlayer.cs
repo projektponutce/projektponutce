@@ -90,6 +90,13 @@ public class MusicPlayer : MonoBehaviour
     [Range(0.5f, 2.5f)]
     public float volumeWidgetScale = 1.0f;
 
+    [Header("Przycisk Wyjścia")]
+    public Vector2 quitButtonOffset = Vector2.zero;
+    [Range(0.5f, 2.5f)]
+    public float quitButtonScale = 1.0f;
+
+    private RectTransform quitButtonRootRt;
+
     [Header("Tryb Od Tyłu (Więcej Punktów)")]
     public bool reverseModeEnabled = false;
     [Range(1.1f, 3.0f)]
@@ -565,6 +572,8 @@ public class MusicPlayer : MonoBehaviour
         UpdateLiveVisualizerAndPlayButton();
         UpdateLoadingAnimation();
         UpdateChristmasDecorations();
+        ApplyVolumeWidgetTransform();
+        ApplyQuitButtonTransform();
     }
 
     private void OnValidate()
@@ -575,6 +584,8 @@ public class MusicPlayer : MonoBehaviour
         UpdateEightBitButtonUI();
         ApplyEffectiveVolumeToAudioSource();
         RefreshVolumeWidgetUI();
+        ApplyVolumeWidgetTransform();
+        ApplyQuitButtonTransform();
     }
 
     private void ApplyPlaylistMenuTransform()
@@ -863,6 +874,117 @@ public class MusicPlayer : MonoBehaviour
         SharpenSingleTMP(volumePercentTmp);
 
         RefreshVolumeWidgetUI();
+    }
+
+    // =========================================================================
+    // PRZYCISK WYJŚCIA Z APLIKACJI (PRAWY DOLNY RÓG)
+    // =========================================================================
+
+    private void ApplyQuitButtonTransform()
+    {
+        if (quitButtonRootRt == null) return;
+
+        float safeScale = Mathf.Clamp(quitButtonScale, 0.3f, 4.0f);
+        quitButtonRootRt.localScale = new Vector3(safeScale, safeScale, 1f);
+        quitButtonRootRt.anchoredPosition = new Vector2(-44f, 44f) + quitButtonOffset;
+    }
+
+    public void QuitApplication()
+    {
+        PlayerPrefs.Save();
+        Debug.Log("<color=cyan>[SYSTEM] Zamykanie aplikacji PONUTCE...</color>");
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    private void BuildQuitApplicationButton(Canvas rootCanvas)
+    {
+        if (rootCanvas == null || quitButtonRootRt != null) return;
+
+        GameObject btnObj = new GameObject("QuitApplicationPill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        btnObj.transform.SetParent(rootCanvas.transform, false);
+
+        quitButtonRootRt = btnObj.GetComponent<RectTransform>();
+        quitButtonRootRt.anchorMin = new Vector2(1f, 0f);
+        quitButtonRootRt.anchorMax = new Vector2(1f, 0f);
+        quitButtonRootRt.pivot = new Vector2(1f, 0f);
+        quitButtonRootRt.sizeDelta = new Vector2(142f, 48f);
+        ApplyQuitButtonTransform();
+
+        ApplyGlassSurface(
+            btnObj,
+            new Color(0.11f, 0.085f, 0.115f, 0.94f),
+            new Color(wrongColor.r, wrongColor.g, wrongColor.b, 0.32f),
+            true
+        );
+
+        Button quitBtn = btnObj.GetComponent<Button>();
+        ColorBlock cb = quitBtn.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1.28f, 1.08f, 1.12f, 1f);
+        cb.pressedColor = new Color(0.86f, 0.78f, 0.80f, 1f);
+        cb.selectedColor = Color.white;
+        cb.fadeDuration = 0.08f;
+        quitBtn.colors = cb;
+        quitBtn.onClick.AddListener(QuitApplication);
+
+        // Proceduralna ikona wyjścia (futryna + strzałka)
+        GameObject iconHolder = new GameObject("ExitIcon", typeof(RectTransform));
+        iconHolder.transform.SetParent(quitButtonRootRt, false);
+        RectTransform ihRt = iconHolder.GetComponent<RectTransform>();
+        ihRt.anchorMin = new Vector2(0f, 0.5f);
+        ihRt.anchorMax = new Vector2(0f, 0.5f);
+        ihRt.pivot = new Vector2(0f, 0.5f);
+        ihRt.anchoredPosition = new Vector2(18f, 0f);
+        ihRt.sizeDelta = new Vector2(22f, 22f);
+
+        CreateExitIconPart(iconHolder.transform, "DoorLeft", pillFillSprite, new Vector2(-7f, 0f), new Vector2(2.4f, 16f), wrongColor);
+        CreateExitIconPart(iconHolder.transform, "DoorTop", pillFillSprite, new Vector2(-3.5f, 7f), new Vector2(9f, 2.4f), wrongColor);
+        CreateExitIconPart(iconHolder.transform, "DoorBottom", pillFillSprite, new Vector2(-3.5f, -7f), new Vector2(9f, 2.4f), wrongColor);
+        CreateExitIconPart(iconHolder.transform, "ArrowShaft", pillFillSprite, new Vector2(2f, 0f), new Vector2(9f, 2.4f), colTextPrimary);
+        CreateExitIconPart(iconHolder.transform, "ArrowHead", playTriangleSprite, new Vector2(7.5f, 0f), new Vector2(8f, 9f), colTextPrimary);
+
+        // Etykieta "WYJDŹ"
+        GameObject txtObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        txtObj.transform.SetParent(quitButtonRootRt, false);
+        txtObj.transform.SetAsLastSibling();
+        RectTransform tRt = txtObj.GetComponent<RectTransform>();
+        tRt.anchorMin = Vector2.zero;
+        tRt.anchorMax = Vector2.one;
+        tRt.offsetMin = new Vector2(46f, 2f);
+        tRt.offsetMax = new Vector2(-14f, -2f);
+
+        TextMeshProUGUI quitTmp = txtObj.GetComponent<TextMeshProUGUI>();
+        if (runtimeCrispFont != null) quitTmp.font = runtimeCrispFont;
+        quitTmp.text = "WYJDŹ";
+        quitTmp.fontSize = 14f;
+        quitTmp.fontStyle = FontStyles.Bold;
+        quitTmp.characterSpacing = 1.6f;
+        quitTmp.color = colTextPrimary;
+        quitTmp.alignment = TextAlignmentOptions.MidlineLeft;
+        quitTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        quitTmp.raycastTarget = false;
+        SharpenSingleTMP(quitTmp);
+    }
+
+    private void CreateExitIconPart(Transform parent, string partName, Sprite sprite, Vector2 pos, Vector2 size, Color col)
+    {
+        GameObject go = new GameObject(partName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+
+        Image img = go.GetComponent<Image>();
+        img.sprite = sprite;
+        img.color = col;
+        img.raycastTarget = false;
     }
 
     private void RefreshVolumeWidgetUI()
@@ -3538,6 +3660,7 @@ public class MusicPlayer : MonoBehaviour
         StripSceneBackgroundAndObjects(rootCanvas);
         BuildChristmasDecorations(rootCanvas);
         UpdateChristmasThemeState(true);
+        
 
         if (guessInputField != null)
         {
@@ -3663,6 +3786,7 @@ public class MusicPlayer : MonoBehaviour
         BuildTopHeaderWithHorizontalStats(rootCanvas);
         BuildPlaylistSelectorMenu(rootCanvas);
         BuildVolumeSliderWidget(rootCanvas);
+        BuildQuitApplicationButton(rootCanvas);
         BuildStatsTriggerAndModal(rootCanvas);
         BuildGuessHistoryTable(rootCanvas, barCanvasPos);
         SetupFeedbackBannerCard();
