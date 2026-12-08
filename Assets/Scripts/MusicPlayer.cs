@@ -159,6 +159,10 @@ public class MusicPlayer : MonoBehaviour
     public float scrollSensitivity = 7f;
     public bool styleSceneControls = true;
 
+    [Header("Pole Wpisywania i Przycisk Akcji")]
+    public float actionButtonWidth = 148f;
+    public float inputButtonGap = 12f;
+
     [Header("Nowoczesny Styl Minimalistyczny")]
     public bool enableDynamicAlbumColors = true;
     public bool enableLiveVisualizer = true;
@@ -406,6 +410,21 @@ public class MusicPlayer : MonoBehaviour
     private int highScore = 0;
 
     private List<DeezerTrack> cachedValidTracks = new List<DeezerTrack>();
+
+    [Header("System Anty-Powtórkowy")]
+    [Tooltip("Ile ostatnich utworów z danej playlisty ma być blokowanych przed ponownym wylosowaniem (działa też po restarcie gry).")]
+    [Range(0, 100)]
+    public int noRepeatHistorySize = 25;
+
+    private readonly List<long> shuffledTrackBag = new List<long>();
+    private readonly List<long> recentlyPlayedTrackIds = new List<long>();
+    private const string RECENT_TRACKS_PREFS_PREFIX = "Ponutce_RecentTracks_";
+
+    [System.Serializable]
+    private class RecentTracksWrapper
+    {
+        public List<long> ids = new List<long>();
+    }
 
     private RectTransform customBarContainer;
     private float currentBarMaxDuration = 10f;
@@ -3707,6 +3726,13 @@ public class MusicPlayer : MonoBehaviour
                     continue;
                 }
 
+                if (rawLabel.Trim() == "->" || rawLabel.Trim() == "→" || btn.name.ToLower().Contains("next"))
+                {
+                    nextRoundSceneBtn = btn;
+                    btn.gameObject.SetActive(false);
+                    continue;
+                }
+
                 RectTransform btnRt = btn.GetComponent<RectTransform>();
                 if (btnRt != null) btnRt.anchoredPosition += new Vector2(0f, centralControlsOffsetY);
 
@@ -3719,12 +3745,6 @@ public class MusicPlayer : MonoBehaviour
                     guessActionBtnTmp = btnText;
                     guessActionBtnLegacyText = legacyText;
                     guessActionBtnImg = btnImg;
-                }
-                else if (rawLabel.Trim() == "->" || rawLabel.Trim() == "→")
-                {
-                    nextRoundSceneBtn = btn;
-                    if (btnText != null) btnText.text = "→";
-                    if (legacyText != null) legacyText.text = "→";
                 }
 
                 ColorBlock cb = btn.colors;
@@ -3748,6 +3768,8 @@ public class MusicPlayer : MonoBehaviour
                     legacyText.fontStyle = FontStyle.Bold;
                 }
             }
+
+            LayoutInputFieldAndActionButton();
         }
 
         if (playbackBar != null)
@@ -3776,6 +3798,8 @@ public class MusicPlayer : MonoBehaviour
             }
         }
 
+
+
         Vector2 playButtonCanvasPos = new Vector2(barCanvasPos.x, barCanvasPos.y + 236f);
 
         BuildPerfectProgressBar();
@@ -3792,6 +3816,72 @@ public class MusicPlayer : MonoBehaviour
         SetupFeedbackBannerCard();
         StyleBottomAndTitleTexts();
         SetupAlbumCoverPresentation();
+    }
+
+
+    private void LayoutInputFieldAndActionButton()
+    {
+        if (guessInputField == null || guessActionBtn == null) return;
+
+        RectTransform inRt = guessInputField.GetComponent<RectTransform>();
+        RectTransform actionRt = guessActionBtn.GetComponent<RectTransform>();
+        RectTransform commonParent = inRt.parent as RectTransform;
+        RectTransform actionParent = actionRt.parent as RectTransform;
+        if (commonParent == null || actionParent == null) return;
+
+        Vector3[] inCorners = new Vector3[4];
+        Vector3[] actionCorners = new Vector3[4];
+        inRt.GetWorldCorners(inCorners);
+        actionRt.GetWorldCorners(actionCorners);
+
+        float inLeftX = commonParent.InverseTransformPoint(inCorners[0]).x;
+        float inRightX = commonParent.InverseTransformPoint(inCorners[2]).x;
+        float actionLeftX = commonParent.InverseTransformPoint(actionCorners[0]).x;
+        float actionRightX = commonParent.InverseTransformPoint(actionCorners[2]).x;
+
+        float rowLeftX = Mathf.Min(inLeftX, actionLeftX);
+        float rowRightX = Mathf.Max(inRightX, actionRightX);
+
+        if (nextRoundSceneBtn != null)
+        {
+            RectTransform nextRt = nextRoundSceneBtn.GetComponent<RectTransform>();
+            Vector3[] nextCorners = new Vector3[4];
+            nextRt.GetWorldCorners(nextCorners);
+            float nextRightX = commonParent.InverseTransformPoint(nextCorners[2]).x;
+            if (nextRightX > rowRightX)
+            {
+                rowRightX = nextRightX;
+            }
+        }
+
+        float totalRowWidth = rowRightX - rowLeftX;
+        if (totalRowWidth <= 120f) return;
+
+        float gap = Mathf.Clamp(inputButtonGap, 6f, 40f);
+        float targetBtnWidth = Mathf.Clamp(actionButtonWidth, 110f, totalRowWidth * 0.35f);
+        float targetInputWidth = Mathf.Max(180f, totalRowWidth - targetBtnWidth - gap);
+
+        // 1. Rozszerz pole wpisywania od lewej krawędzi wiersza
+        float currentInWidth = inRightX - inLeftX;
+        float inDeltaW = targetInputWidth - currentInWidth;
+        inRt.sizeDelta = new Vector2(inRt.sizeDelta.x + inDeltaW, inRt.sizeDelta.y);
+        float newInLeftX = inLeftX - inDeltaW * inRt.pivot.x;
+        inRt.anchoredPosition += new Vector2(rowLeftX - newInLeftX, 0f);
+
+        // 2. Zwęź i przesuń przycisk akcji do prawej krawędzi z wyraźnym odstępem (gap)
+        float desiredActionLeftInCommon = rowLeftX + targetInputWidth + gap;
+        Vector3 desiredActionLeftWorld = commonParent.TransformPoint(new Vector3(desiredActionLeftInCommon, 0f, 0f));
+        float desiredActionLeftInOwnParent = actionParent.InverseTransformPoint(desiredActionLeftWorld).x;
+
+        actionRt.GetWorldCorners(actionCorners);
+        float ownActionLeftX = actionParent.InverseTransformPoint(actionCorners[0]).x;
+        float ownActionRightX = actionParent.InverseTransformPoint(actionCorners[2]).x;
+        float currentActionWidth = ownActionRightX - ownActionLeftX;
+
+        float actionDeltaW = targetBtnWidth - currentActionWidth;
+        actionRt.sizeDelta = new Vector2(actionRt.sizeDelta.x + actionDeltaW, actionRt.sizeDelta.y);
+        float newOwnActionLeftX = ownActionLeftX - actionDeltaW * actionRt.pivot.x;
+        actionRt.anchoredPosition += new Vector2(desiredActionLeftInOwnParent - newOwnActionLeftX, 0f);
     }
 
     private void StretchRectTransformFullScreen(RectTransform rt, Transform canvasTransform, float bleed = 80f)
@@ -3980,7 +4070,8 @@ public class MusicPlayer : MonoBehaviour
         List<RectTransform> inputRowElements = new List<RectTransform>();
         if (guessInputField != null) inputRowElements.Add(guessInputField.GetComponent<RectTransform>());
         if (guessActionBtn != null) inputRowElements.Add(guessActionBtn.GetComponent<RectTransform>());
-        if (nextRoundSceneBtn != null) inputRowElements.Add(nextRoundSceneBtn.GetComponent<RectTransform>());
+        if (nextRoundSceneBtn != null && nextRoundSceneBtn.gameObject.activeSelf)
+            inputRowElements.Add(nextRoundSceneBtn.GetComponent<RectTransform>());
 
         if (inputRowElements.Count > 0)
         {
@@ -4823,20 +4914,29 @@ public class MusicPlayer : MonoBehaviour
     {
         if (guessActionBtnTmp == null && guessActionBtnLegacyText == null) return;
 
-        bool hasInput = guessInputField != null && !string.IsNullOrWhiteSpace(guessInputField.text);
         string targetText;
 
-        if (hasInput)
+        if (won || lost)
         {
-            targetText = "ZGADNIJ";
+            targetText = "NAST.";
             if (guessActionBtnImg != null)
                 guessActionBtnImg.color = accentPrimaryColor;
         }
         else
         {
-            targetText = "POMIŃ";
-            if (guessActionBtnImg != null)
-                guessActionBtnImg.color = colSurfaceElevated;
+            bool hasInput = guessInputField != null && !string.IsNullOrWhiteSpace(guessInputField.text);
+            if (hasInput)
+            {
+                targetText = "ZGADNIJ";
+                if (guessActionBtnImg != null)
+                    guessActionBtnImg.color = accentPrimaryColor;
+            }
+            else
+            {
+                targetText = "POMIŃ";
+                if (guessActionBtnImg != null)
+                    guessActionBtnImg.color = colSurfaceElevated;
+            }
         }
 
         if (guessActionBtnTmp != null)
@@ -5154,14 +5254,20 @@ public class MusicPlayer : MonoBehaviour
             return;
         }
 
-        int[] pixelSteps = { 8, 12, 18, 26, 38 };
-        int res = pixelSteps[Mathf.Clamp(timeIndex, 0, pixelSteps.Length - 1)];
+        // Rozdzielczość siatki dla kolejnych prób: 0.1s -> 1s -> 3s -> 5s -> 10s
+        int[] pixelSteps = { 4, 5, 6, 8, 14 };
+        // Nasycenie kolorów (0 = czarno-białe, 1 = pełne kolory)
+        float[] saturationSteps = { 0.0f, 0.22f, 0.45f, 0.70f, 0.90f };
+
+        int clampedIdx = Mathf.Clamp(timeIndex, 0, pixelSteps.Length - 1);
+        int res = pixelSteps[clampedIdx];
+        float saturation = saturationSteps[clampedIdx];
 
         if (currentPixelatedCoverTex != null) Destroy(currentPixelatedCoverTex);
-        currentPixelatedCoverTex = CreatePixelatedTexture(currentFullCoverTex, res);
+        currentPixelatedCoverTex = CreatePixelatedTexture(currentFullCoverTex, res, saturation);
 
         albumCover.texture = currentPixelatedCoverTex;
-        albumCover.color = new Color(0.78f, 0.80f, 0.88f, 1f);
+        albumCover.color = new Color(0.84f, 0.86f, 0.92f, 1f);
 
         if (coverMysteryQuestionText != null)
         {
@@ -5169,21 +5275,46 @@ public class MusicPlayer : MonoBehaviour
         }
     }
 
-    private Texture2D CreatePixelatedTexture(Texture2D source, int resolution)
+    private Texture2D CreatePixelatedTexture(Texture2D source, int resolution, float saturation)
     {
         Texture2D small = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
         small.filterMode = FilterMode.Point;
         small.wrapMode = TextureWrapMode.Clamp;
 
+        float sat = Mathf.Clamp01(saturation);
+        float cellSize = 1f / resolution;
+
         for (int y = 0; y < resolution; y++)
         {
             for (int x = 0; x < resolution; x++)
             {
-                float u = (x + 0.5f) / resolution;
-                float v = (y + 0.5f) / resolution;
-                small.SetPixel(x, y, source.GetPixelBilinear(u, v));
+                // Uśrednianie 3x3 wewnątrz każdego kafelka, żeby pojedynczy piksel nie przekłamywał koloru bloku
+                float r = 0f, g = 0f, b = 0f, a = 0f;
+                for (int sy = 0; sy < 3; sy++)
+                {
+                    float v = (y + (sy + 0.5f) / 3f) * cellSize;
+                    for (int sx = 0; sx < 3; sx++)
+                    {
+                        float u = (x + (sx + 0.5f) / 3f) * cellSize;
+                        Color sample = source.GetPixelBilinear(u, v);
+                        r += sample.r;
+                        g += sample.g;
+                        b += sample.b;
+                        a += sample.a;
+                    }
+                }
+
+                Color avgColor = new Color(r / 9f, g / 9f, b / 9f, a / 9f);
+
+                // Konwersja do skali szarości (luminancja) i płynne przywracanie saturacji
+                float lum = avgColor.r * 0.299f + avgColor.g * 0.587f + avgColor.b * 0.114f;
+                Color grayColor = new Color(lum, lum, lum, avgColor.a);
+                Color finalPixel = Color.Lerp(grayColor, avgColor, sat);
+
+                small.SetPixel(x, y, finalPixel);
             }
         }
+
         small.Apply();
         return small;
     }
@@ -5568,6 +5699,134 @@ public class MusicPlayer : MonoBehaviour
     // LOGIKA API DEEZER I ŁADOWANIA UTWORÓW
     // =========================================================================
 
+    private string GetRecentTracksPrefsKey(string playlistName)
+    {
+        string clean = string.IsNullOrWhiteSpace(playlistName) ? "default" : NormalizeForComparison(playlistName);
+        return RECENT_TRACKS_PREFS_PREFIX + clean;
+    }
+
+    private void LoadRecentTracksHistory(string playlistName)
+    {
+        recentlyPlayedTrackIds.Clear();
+        string json = PlayerPrefs.GetString(GetRecentTracksPrefsKey(playlistName), "");
+        if (string.IsNullOrEmpty(json)) return;
+
+        try
+        {
+            RecentTracksWrapper wrapper = JsonUtility.FromJson<RecentTracksWrapper>(json);
+            if (wrapper != null && wrapper.ids != null)
+            {
+                recentlyPlayedTrackIds.AddRange(wrapper.ids);
+            }
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning($"[ANTY-POWTÓRKI] Nie udało się odczytać historii: {ex.Message}");
+        }
+    }
+
+    private void SaveRecentTracksHistory(string playlistName)
+    {
+        try
+        {
+            RecentTracksWrapper wrapper = new RecentTracksWrapper { ids = new List<long>(recentlyPlayedTrackIds) };
+            PlayerPrefs.SetString(GetRecentTracksPrefsKey(playlistName), JsonUtility.ToJson(wrapper));
+            PlayerPrefs.Save();
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning($"[ANTY-POWTÓRKI] Nie udało się zapisać historii: {ex.Message}");
+        }
+    }
+
+    private void RebuildShuffledTrackBag()
+    {
+        shuffledTrackBag.Clear();
+        if (cachedValidTracks == null || cachedValidTracks.Count == 0) return;
+
+        // Dynamiczny limit cooldownu — dla małych playlist (np. 8 utworów) automatycznie się zmniejsza,
+        // żeby nigdy nie zablokować całej puli.
+        int effectiveCooldown = Mathf.Clamp(noRepeatHistorySize, 0, Mathf.Max(0, cachedValidTracks.Count - 1));
+        HashSet<long> blockedIds = new HashSet<long>();
+
+        int startIdx = Mathf.Max(0, recentlyPlayedTrackIds.Count - effectiveCooldown);
+        for (int i = startIdx; i < recentlyPlayedTrackIds.Count; i++)
+        {
+            blockedIds.Add(recentlyPlayedTrackIds[i]);
+        }
+
+        for (int i = 0; i < cachedValidTracks.Count; i++)
+        {
+            DeezerTrack t = cachedValidTracks[i];
+            if (t != null && !blockedIds.Contains(t.id))
+            {
+                shuffledTrackBag.Add(t.id);
+            }
+        }
+
+        // Zabezpieczenie: gdyby z jakiegoś powodu lista wyszła pusta, wrzuć całą playlistę
+        if (shuffledTrackBag.Count == 0)
+        {
+            for (int i = 0; i < cachedValidTracks.Count; i++)
+            {
+                if (cachedValidTracks[i] != null)
+                    shuffledTrackBag.Add(cachedValidTracks[i].id);
+            }
+        }
+
+        // Tasowanie Fisher-Yates
+        for (int i = shuffledTrackBag.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            long tmp = shuffledTrackBag[i];
+            shuffledTrackBag[i] = shuffledTrackBag[j];
+            shuffledTrackBag[j] = tmp;
+        }
+
+        Debug.Log($"<color=cyan>[ANTY-POWTÓRKI] Przetasowano nową talię: {shuffledTrackBag.Count} dostępnych utworów (zablokowanych ostatnich: {blockedIds.Count}).</color>");
+    }
+
+    private DeezerTrack PickNextTrackFromBag()
+    {
+        if (cachedValidTracks == null || cachedValidTracks.Count == 0) return null;
+
+        while (cachedValidTracks.Count > 0)
+        {
+            if (shuffledTrackBag.Count == 0)
+            {
+                RebuildShuffledTrackBag();
+                if (shuffledTrackBag.Count == 0) return null;
+            }
+
+            int lastIdx = shuffledTrackBag.Count - 1;
+            long nextId = shuffledTrackBag[lastIdx];
+            shuffledTrackBag.RemoveAt(lastIdx);
+
+            DeezerTrack found = cachedValidTracks.Find(t => t != null && t.id == nextId);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    private void RegisterTrackAsPlayed(long trackId)
+    {
+        if (trackId <= 0 || noRepeatHistorySize <= 0) return;
+
+        recentlyPlayedTrackIds.Remove(trackId);
+        recentlyPlayedTrackIds.Add(trackId);
+
+        while (recentlyPlayedTrackIds.Count > noRepeatHistorySize)
+        {
+            recentlyPlayedTrackIds.RemoveAt(0);
+        }
+
+        SaveRecentTracksHistory(targetPlaylistName);
+    }
+
     private IEnumerator FetchSpecificPlaylistAndPickSong(string uId, string playlistName)
     {
         Debug.Log($"<color=cyan>[DEEZER] Rozpoczynam wyszukiwanie playlisty dla User ID: {uId}, Playlist: {playlistName}</color>");
@@ -5653,10 +5912,13 @@ public class MusicPlayer : MonoBehaviour
             if (playlistFull != null && playlistFull.tracks != null && playlistFull.tracks.data != null)
             {
                 cachedValidTracks = playlistFull.tracks.data.FindAll(t =>
-                    t != null &&
-                    !string.IsNullOrEmpty(t.preview) &&
-                    t.preview.Trim() != ""
-                );
+    t != null &&
+    !string.IsNullOrEmpty(t.preview) &&
+    t.preview.Trim() != ""
+);
+
+                LoadRecentTracksHistory(targetPlaylistName);
+                RebuildShuffledTrackBag();
 
                 BuildSuggestionsList(playlistFull.tracks.data);
 
@@ -5731,8 +5993,8 @@ public class MusicPlayer : MonoBehaviour
         while (safetyCounter < 40 && cachedValidTracks.Count > 0)
         {
             safetyCounter++;
-            int randomIndex = Random.Range(0, cachedValidTracks.Count);
-            DeezerTrack randomTrack = cachedValidTracks[randomIndex];
+            DeezerTrack randomTrack = PickNextTrackFromBag();
+            if (randomTrack == null) break;
 
             string previewUrlToUse = randomTrack.preview;
             string coverUrlToUse = randomTrack.album != null ? randomTrack.album.cover_medium : "";
@@ -5758,7 +6020,7 @@ public class MusicPlayer : MonoBehaviour
                         else
                         {
                             Debug.LogWarning($"<color=yellow>[POMINIĘTO] Brak aktywnego preview w API dla: {randomTrack.title}. Losuję kolejny...</color>");
-                            cachedValidTracks.RemoveAt(randomIndex);
+                            cachedValidTracks.Remove(randomTrack);
                             yield return null;
                             continue;
                         }
@@ -5768,7 +6030,7 @@ public class MusicPlayer : MonoBehaviour
 
             if (string.IsNullOrEmpty(previewUrlToUse))
             {
-                cachedValidTracks.RemoveAt(randomIndex);
+                cachedValidTracks.Remove(randomTrack);
                 yield return null;
                 continue;
             }
@@ -5795,7 +6057,7 @@ public class MusicPlayer : MonoBehaviour
             if (!IsValidAudioData(rawAudioBytes, out AudioType audioType, out string ext))
             {
                 Debug.LogWarning($"<color=yellow>[POMINIĘTO] Plik z Deezera dla '{rawSongTitle}' jest pusty lub ma nieobsługiwany format. Losuję kolejny...</color>");
-                cachedValidTracks.RemoveAt(randomIndex);
+                cachedValidTracks.Remove(randomTrack);
                 yield return null;
                 continue;
             }
@@ -5814,7 +6076,7 @@ public class MusicPlayer : MonoBehaviour
 
             if (!fileSaved)
             {
-                cachedValidTracks.RemoveAt(randomIndex);
+                cachedValidTracks.Remove(randomTrack);
                 yield return null;
                 continue;
             }
@@ -5834,6 +6096,9 @@ public class MusicPlayer : MonoBehaviour
                         reversedClip = CreateReversedAudioClip(clip);
                         ApplyClipForCurrentState();
                         isLoaded = true;
+                        RegisterTrackAsPlayed(randomTrack.id);
+
+
 
                         if (!string.IsNullOrEmpty(coverUrlToUse))
                         {
@@ -5857,7 +6122,7 @@ public class MusicPlayer : MonoBehaviour
             }
 
             Debug.LogWarning($"<color=yellow>[POMINIĘTO] Nie udało się zdekodować utworu: {rawSongTitle}. Losuję kolejny...</color>");
-            cachedValidTracks.RemoveAt(randomIndex);
+            cachedValidTracks.Remove(randomTrack);
             yield return null;
         }
 
@@ -6073,7 +6338,13 @@ public class MusicPlayer : MonoBehaviour
 
     public void CheckAnswer()
     {
-        if (!isLoaded || won || lost) return;
+        if (won || lost)
+        {
+            StartNewRound();
+            return;
+        }
+
+        if (!isLoaded) return;
 
         if (isPlaylistDropdownOpen) SetPlaylistDropdownOpen(false);
         HideSuggestions();
@@ -6133,6 +6404,7 @@ public class MusicPlayer : MonoBehaviour
             }
 
             UpdateScoreUI();
+            UpdateGuessButtonLabel();
             UpdateReverseButtonUI();
             UpdateEightBitButtonUI();
             ApplyClipForCurrentState(forceForward: true);
