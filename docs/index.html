@@ -685,7 +685,7 @@
 
                         <!-- Metadane pliku -->
                         <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-300">
-                            <span class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10">Wersja: <strong class="text-white">v1.0</strong></span>
+                            <span class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10">Wersja: <strong class="text-white">v1.1</strong></span>
                             <span class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10">System: <strong class="text-white">Windows x64</strong></span>
                             <span class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10">Rozmiar: <strong class="text-white">~53 MB (.ZIP)</strong></span>
                         </div>
@@ -876,16 +876,16 @@
         </section>
 
         <!-- ===================================================================== -->
-        <!-- 6. ZAKŁADKA „ZAPROPONUJ PIOSENKĘ” (INTEGRACJA Z DISCORD WEBHOOK)      -->
+        <!-- 6. ZAKŁADKA „ZAPROPONUJ PIOSENKĘ LUB PLAYLISTĘ” (DISCORD WEBHOOK)     -->
         <!-- ===================================================================== -->
         <section id="zaproponuj" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-white/[0.06]">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                 
                 <div class="lg:col-span-5 space-y-6">
                     <span class="text-xs font-bold uppercase tracking-[0.2em] text-neonCyan">Współtwórz bazę utworów</span>
-                    <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Zaproponuj piosenkę do gry</h2>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Zaproponuj piosenkę lub playlistę</h2>
                     <p class="text-slate-300 text-base leading-relaxed">
-                        Brakuje Twojego ulubionego kawałka w którejś z playlist? Wyślij propozycję przez formularz obok. Zgłoszenie trafi prosto na nasz kanał moderacyjny na <strong class="text-white">Discordzie</strong>.
+                        Brakuje Twojego ulubionego kawałka albo chcesz dodać <strong class="text-white">wiele piosenek naraz</strong>? Przełącz tryb formularza obok i wyślij pojedynczy utwór lub link do własnej playlisty na <strong class="text-white">Deezerze</strong> prosto na nasz kanał na <strong class="text-white">Discordzie</strong>.
                     </p>
 
                     <div class="midnight-glass rounded-2xl p-5 space-y-4">
@@ -898,15 +898,19 @@
                         <ul class="space-y-2.5 text-xs sm:text-sm text-slate-400">
                             <li class="flex items-start gap-2.5">
                                 <span class="text-neonPurple font-bold">•</span>
-                                <span>Sprawdzamy, czy piosenka pasuje gatunkowo do wybranej playlisty (np. żeby rock nie trafił do popu).</span>
+                                <span>Sprawdzamy, czy piosenki pasują gatunkowo do wybranej kategorii (np. żeby rock nie trafił do popu).</span>
                             </li>
                             <li class="flex items-start gap-2.5">
                                 <span class="text-neonCyan font-bold">•</span>
-                                <span>Weryfikujemy, czy utwór posiada aktywny 30-sekundowy podgląd audio w bazie Deezer.</span>
+                                <span>Weryfikujemy, czy utwory posiadają aktywny 30-sekundowy podgląd audio w bazie Deezer.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="text-emerald-400 font-bold">•</span>
+                                <span>Przy wysyłaniu całej playlisty ustaw ją na Deezerze jako <strong class="text-slate-200">publiczną</strong>, abyśmy mogli przejrzeć wszystkie utwory.</span>
                             </li>
                             <li class="flex items-start gap-2.5">
                                 <span class="text-neonPink font-bold">•</span>
-                                <span>Po zatwierdzeniu piosenka pojawia się w grze automatycznie — bez pobierania aktualizacji!</span>
+                                <span>Po zatwierdzeniu piosenki pojawiają się w grze automatycznie — bez pobierania aktualizacji!</span>
                             </li>
                         </ul>
                     </div>
@@ -914,36 +918,111 @@
 
                 <div class="lg:col-span-7">
                     <div class="midnight-glass rounded-[24px] p-6 sm:p-8">
+                        <!-- Przełącznik trybu: Pojedynczy utwór vs Playlista z Deezera -->
+                        <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-[#0b0e17] border border-white/10 mb-6" role="tablist" aria-label="Tryb zgłoszenia">
+                            <button type="button" id="modeSingleBtn" role="tab" aria-selected="true"
+                                    class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-neonPurple/25 border border-neonPurple/50 text-white text-xs sm:text-sm font-bold transition">
+                                <svg class="w-4 h-4 text-neonPurple shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+                                </svg>
+                                <span>Pojedynczy utwór</span>
+                            </button>
+                            <button type="button" id="modePlaylistBtn" role="tab" aria-selected="false"
+                                    class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-transparent text-slate-400 hover:text-white hover:bg-white/[0.04] text-xs sm:text-sm font-bold transition">
+                                <svg class="w-4 h-4 text-neonCyan shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h10m-10 4h6m8-4v6m-3-3h6"/>
+                                </svg>
+                                <span>Playlista z Deezera</span>
+                            </button>
+                        </div>
+
                         <form id="songSuggestionForm" class="space-y-5" novalidate>
                             <div class="hidden" aria-hidden="true">
                                 <label for="websiteHp">Zostaw to pole puste</label>
                                 <input type="text" id="websiteHp" name="website" tabindex="-1" autocomplete="off">
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                <div>
-                                    <label for="artistInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                                        Wykonawca <span class="text-neonPink">*</span>
-                                    </label>
-                                    <input type="text" id="artistInput" name="artist" required maxlength="100"
-                                           placeholder="np. Travis Scott"
-                                           class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonPurple focus:ring-2 focus:ring-neonPurple/30 text-white placeholder-slate-500 text-sm outline-none transition">
+                            <!-- POLA DLA POJEDYNCZEGO UTWORU -->
+                            <div id="singleSongFields" class="space-y-5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    <div>
+                                        <label for="artistInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                                            Wykonawca <span class="text-neonPink">*</span>
+                                        </label>
+                                        <input type="text" id="artistInput" name="artist" required maxlength="100"
+                                               placeholder="np. Travis Scott"
+                                               class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonPurple focus:ring-2 focus:ring-neonPurple/30 text-white placeholder-slate-500 text-sm outline-none transition">
+                                    </div>
+
+                                    <div>
+                                        <label for="titleInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                                            Tytuł utworu <span class="text-neonPink">*</span>
+                                        </label>
+                                        <input type="text" id="titleInput" name="title" required maxlength="120"
+                                               placeholder="np. FE!N"
+                                               class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonPurple focus:ring-2 focus:ring-neonPurple/30 text-white placeholder-slate-500 text-sm outline-none transition">
+                                    </div>
                                 </div>
 
                                 <div>
-                                    <label for="titleInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                                        Tytuł utworu <span class="text-neonPink">*</span>
+                                    <label for="deezerLinkInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                                        Link do utworu na Deezerze <span class="text-slate-500 font-normal normal-case">(opcjonalnie — przyspiesza dodanie)</span>
                                     </label>
-                                    <input type="text" id="titleInput" name="title" required maxlength="120"
-                                           placeholder="np. FE!N"
+                                    <input type="url" id="deezerLinkInput" name="deezerLink" maxlength="250"
+                                           placeholder="https://link.deezer.com/s/... lub https://www.deezer.com/track/..."
                                            class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonPurple focus:ring-2 focus:ring-neonPurple/30 text-white placeholder-slate-500 text-sm outline-none transition">
                                 </div>
                             </div>
 
+                            <!-- POLA DLA CAŁEJ PLAYLISTY Z DEEZERA -->
+                            <div id="deezerPlaylistFields" class="hidden space-y-5">
+                                <div>
+                                    <label for="deezerPlaylistUrlInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                                        Link do publicznej playlisty na Deezerze <span class="text-neonPink">*</span>
+                                    </label>
+                                    <input type="url" id="deezerPlaylistUrlInput" name="deezerPlaylistUrl" maxlength="300"
+                                           placeholder="https://link.deezer.com/s/... lub https://www.deezer.com/pl/playlist/..."
+                                           class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonCyan focus:ring-2 focus:ring-neonCyan/30 text-white placeholder-slate-500 text-sm outline-none transition">
+                                    <p class="mt-1.5 text-[11px] text-slate-400">
+                                        Wklej link z przycisku „Udostępnij” (<code class="text-slate-200">https://link.deezer.com/s/...</code>) lub z paska przeglądarki (playlista musi być <strong class="text-slate-200">publiczna</strong>).
+                                    </p>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    <div>
+                                        <label for="playlistNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                                            Nazwa / opis playlisty <span class="text-neonPink">*</span>
+                                        </label>
+                                        <input type="text" id="playlistNameInput" name="playlistName" maxlength="120"
+                                               placeholder="np. Polski Rap 2020-2026"
+                                               class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonCyan focus:ring-2 focus:ring-neonCyan/30 text-white placeholder-slate-500 text-sm outline-none transition">
+                                    </div>
+
+                                    <div>
+                                        <label for="playlistTrackCountInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                                            Szacowana liczba utworów <span class="text-slate-500 font-normal normal-case">(opcjonalnie)</span>
+                                        </label>
+                                        <input type="text" id="playlistTrackCountInput" name="playlistTrackCount" maxlength="40"
+                                               placeholder="np. ok. 35 piosenek"
+                                               class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonCyan focus:ring-2 focus:ring-neonCyan/30 text-white placeholder-slate-500 text-sm outline-none transition">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="playlistNotesInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                                        Uwagi dla moderacji <span class="text-slate-500 font-normal normal-case">(opcjonalnie)</span>
+                                    </label>
+                                    <textarea id="playlistNotesInput" name="playlistNotes" rows="2" maxlength="300"
+                                              placeholder="np. Same największe hity bez remixów / można utworzyć z tego osobną kategorię"
+                                              class="w-full px-4 py-3 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonCyan focus:ring-2 focus:ring-neonCyan/30 text-white placeholder-slate-500 text-sm outline-none transition resize-none"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- WSPÓLNE POLA: DOCELOWA PLAYLISTA + NICK -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div>
                                     <label for="playlistSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                                        Docelowa playlista <span class="text-neonPink">*</span>
+                                        Docelowa playlista w grze <span class="text-neonPink">*</span>
                                     </label>
                                     <select id="playlistSelect" name="playlist"
                                             class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonPurple focus:ring-2 focus:ring-neonPurple/30 text-white text-sm outline-none transition">
@@ -954,7 +1033,7 @@
                                         <option value="Polskie Klasyki">Polskie Klasyki</option>
                                         <option value="Szanty">Szanty</option>
                                         <option value="Piosenki Świąteczne">Piosenki Świąteczne</option>
-                                        <option value="Inna propozycja">Inna propozycja</option>
+                                        <option value="Nowa playlista / Inna propozycja">Nowa playlista / Inna propozycja</option>
                                     </select>
                                 </div>
 
@@ -968,22 +1047,13 @@
                                 </div>
                             </div>
 
-                            <div>
-                                <label for="deezerLinkInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                                    Link do utworu na Deezerze <span class="text-slate-500 font-normal normal-case">(opcjonalnie — przyspiesza dodanie)</span>
-                                </label>
-                                <input type="url" id="deezerLinkInput" name="deezerLink" maxlength="250"
-                                       placeholder="https://www.deezer.com/track/..."
-                                       class="w-full px-4 py-3.5 rounded-xl bg-[#0b0e17] border border-white/10 focus:border-neonPurple focus:ring-2 focus:ring-neonPurple/30 text-white placeholder-slate-500 text-sm outline-none transition">
-                            </div>
-
                             <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                 <button type="submit" id="submitSongBtn"
                                         class="btn-neon-primary inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl text-white font-bold text-sm">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                                     </svg>
-                                    <span>Wyślij propozycję na Discorda</span>
+                                    <span id="submitSongBtnLabel">Wyślij propozycję na Discorda</span>
                                 </button>
                                 <span class="text-xs text-slate-500">Limit: 1 zgłoszenie co 15 sekund.</span>
                             </div>
@@ -2235,17 +2305,58 @@
         }
 
         // ---------------------------------------------------------------------
-        // FORMULARZ „ZAPROPONUJ PIOSENKĘ” -> DISCORD WEBHOOK EMBED
+        // FORMULARZ „ZAPROPONUJ PIOSENKĘ LUB PLAYLISTĘ” -> DISCORD WEBHOOK EMBED
         // ---------------------------------------------------------------------
         const suggestionForm = document.getElementById('songSuggestionForm');
         const submitSongBtn = document.getElementById('submitSongBtn');
+        const submitSongBtnLabel = document.getElementById('submitSongBtnLabel');
         const formStatusMessage = document.getElementById('formStatusMessage');
         const discordEmbedPreviewBox = document.getElementById('discordEmbedPreviewBox');
         const discordEmbedCard = document.getElementById('discordEmbedCard');
         const embedPreviewBadge = document.getElementById('embedPreviewBadge');
 
+        const modeSingleBtn = document.getElementById('modeSingleBtn');
+        const modePlaylistBtn = document.getElementById('modePlaylistBtn');
+        const singleSongFields = document.getElementById('singleSongFields');
+        const deezerPlaylistFields = document.getElementById('deezerPlaylistFields');
+
+        let currentSuggestionMode = 'single'; // 'single' | 'playlist'
         let lastSubmissionTimestamp = 0;
         const COOLDOWN_MS = 15000;
+
+        function setSuggestionMode(mode) {
+            currentSuggestionMode = mode;
+            if (formStatusMessage) formStatusMessage.classList.add('hidden');
+
+            if (mode === 'playlist') {
+                singleSongFields.classList.add('hidden');
+                deezerPlaylistFields.classList.remove('hidden');
+
+                modePlaylistBtn.className = 'flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-neonCyan/20 border border-neonCyan/50 text-white text-xs sm:text-sm font-bold transition';
+                modePlaylistBtn.setAttribute('aria-selected', 'true');
+
+                modeSingleBtn.className = 'flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-transparent text-slate-400 hover:text-white hover:bg-white/[0.04] text-xs sm:text-sm font-bold transition';
+                modeSingleBtn.setAttribute('aria-selected', 'false');
+
+                if (submitSongBtnLabel) submitSongBtnLabel.textContent = 'Wyślij playlistę na Discorda';
+            } else {
+                deezerPlaylistFields.classList.add('hidden');
+                singleSongFields.classList.remove('hidden');
+
+                modeSingleBtn.className = 'flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-neonPurple/25 border border-neonPurple/50 text-white text-xs sm:text-sm font-bold transition';
+                modeSingleBtn.setAttribute('aria-selected', 'true');
+
+                modePlaylistBtn.className = 'flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-transparent text-slate-400 hover:text-white hover:bg-white/[0.04] text-xs sm:text-sm font-bold transition';
+                modePlaylistBtn.setAttribute('aria-selected', 'false');
+
+                if (submitSongBtnLabel) submitSongBtnLabel.textContent = 'Wyślij propozycję na Discorda';
+            }
+        }
+
+        if (modeSingleBtn && modePlaylistBtn) {
+            modeSingleBtn.addEventListener('click', () => setSuggestionMode('single'));
+            modePlaylistBtn.addEventListener('click', () => setSuggestionMode('playlist'));
+        }
 
         function showFormStatus(type, htmlContent) {
             formStatusMessage.classList.remove(
@@ -2274,6 +2385,46 @@
             return div.innerHTML;
         }
 
+        function normalizeUrlProtocol(rawUrl) {
+            const trimmed = rawUrl.trim();
+            if (!trimmed) return '';
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            return 'https://' + trimmed;
+        }
+
+        function isValidDeezerPlaylistUrl(urlStr) {
+            try {
+                const normalizedUrl = normalizeUrlProtocol(urlStr);
+                const parsed = new URL(normalizedUrl);
+                const host = parsed.hostname.toLowerCase();
+                const path = parsed.pathname;
+                const lowerPath = path.toLowerCase();
+
+                const isDeezerHost = host === 'deezer.com' || host.endsWith('.deezer.com') || host === 'deezer.page.link';
+                if (!isDeezerHost) return { ok: false, reason: 'not_deezer' };
+                if (lowerPath.includes('/track/')) return { ok: false, reason: 'is_track' };
+
+                // Link z przycisku "Udostępnij" w aplikacji / na stronie Deezer: https://link.deezer.com/s/...
+                if (host === 'link.deezer.com' && /^\/s\/[a-zA-Z0-9_-]+\/?$/.test(path)) {
+                    return { ok: true, url: normalizedUrl };
+                }
+
+                // Starsze linki dynamiczne Deezera: https://deezer.page.link/...
+                if (host === 'deezer.page.link' && path.length > 1) {
+                    return { ok: true, url: normalizedUrl };
+                }
+
+                // Standardowy link do playlisty z paska przeglądarki: https://www.deezer.com/pl/playlist/...
+                if (lowerPath.includes('/playlist/')) {
+                    return { ok: true, url: normalizedUrl };
+                }
+
+                return { ok: false, reason: 'not_playlist' };
+            } catch (_) {
+                return { ok: false, reason: 'invalid_url' };
+            }
+        }
+
         if (suggestionForm) {
             suggestionForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -2289,68 +2440,148 @@
                     return;
                 }
 
-                const artist = document.getElementById('artistInput').value.trim();
-                const title = document.getElementById('titleInput').value.trim();
                 const playlist = document.getElementById('playlistSelect').value;
                 const nick = document.getElementById('nickInput').value.trim();
-                const deezerLink = document.getElementById('deezerLinkInput').value.trim();
-
-                if (!artist || !title) {
-                    showFormStatus('error', 'Uzupełnij oba wymagane pola: <strong>Wykonawca</strong> oraz <strong>Tytuł utworu</strong>.');
-                    return;
-                }
-
-                const deezerSearchUrl = `https://www.deezer.com/search/${encodeURIComponent(artist + ' ' + title)}`;
 
                 const playlistColors = {
                     'USA Rap': 0x3b82f6,
                     'Pop': 0xa855f7,
                     'Rock': 0xf97316,
                     'Polski Rap': 0xef4444,
-                    'Inna propozycja': 0x2ed1ff
+                    'Polskie Klasyki': 0xf59e0b,
+                    'Szanty': 0x06b6d4,
+                    'Piosenki Świąteczne': 0x10b981,
+                    'Nowa playlista / Inna propozycja': 0x2ed1ff
                 };
 
-                const discordPayload = {
-                    username: "PONUTCE • Propozycje",
-                    embeds: [
-                        {
-                            title: `🎵 Nowa propozycja utworu: ${artist} - ${title}`,
-                            color: playlistColors[playlist] || 0x7d5cff,
-                            fields: [
-                                { name: "Wykonawca", value: artist, inline: true },
-                                { name: "Tytuł utworu", value: title, inline: true },
-                                { name: "Docelowa playlista", value: `**${playlist}**`, inline: true },
-                                { name: "Zgłaszający", value: nick || "Anonimowy gracz", inline: true },
-                                {
-                                    name: "Link do Deezera (od gracza)",
-                                    value: deezerLink ? `[Otwórz podany link](${deezerLink})` : "_Nie podano_",
-                                    inline: true
-                                },
-                                {
-                                    name: "Szybka moderacja",
-                                    value: `[🔎 Szukaj utworu w Deezer](${deezerSearchUrl})`,
-                                    inline: false
-                                }
-                            ],
-                            footer: { text: "PONUTCE Web • Zweryfikuj gatunek przed dodaniem do playlisty" },
-                            timestamp: new Date().toISOString()
+                let discordPayload = null;
+
+                if (currentSuggestionMode === 'playlist') {
+                    const playlistUrl = document.getElementById('deezerPlaylistUrlInput').value.trim();
+                    const playlistName = document.getElementById('playlistNameInput').value.trim();
+                    const trackCount = document.getElementById('playlistTrackCountInput').value.trim();
+                    const notes = document.getElementById('playlistNotesInput').value.trim();
+
+                    if (!playlistUrl || !playlistName) {
+                        showFormStatus('error', 'Uzupełnij oba wymagane pola: <strong>Link do playlisty na Deezerze</strong> oraz <strong>Nazwa / opis playlisty</strong>.');
+                        return;
+                    }
+
+                    const urlCheck = isValidDeezerPlaylistUrl(playlistUrl);
+                    if (!urlCheck.ok) {
+                        if (urlCheck.reason === 'is_track') {
+                            showFormStatus('error', 'Wklejony link prowadzi do pojedynczego utworu (<code class="bg-black/30 px-1 py-0.5 rounded">/track/</code>). Przełącz na zakładkę <strong>Pojedynczy utwór</strong> albo wklej link do całej playlisty.');
+                        } else {
+                            showFormStatus('error', 'Podaj poprawny link do publicznej playlisty z Deezera (np. <code class="bg-black/30 px-1 py-0.5 rounded">https://link.deezer.com/s/...</code> lub <code class="bg-black/30 px-1 py-0.5 rounded">https://www.deezer.com/pl/playlist/...</code>).');
                         }
-                    ]
-                };
+                        return;
+                    }
+                    const validPlaylistUrl = urlCheck.url || playlistUrl;
 
-                discordEmbedPreviewBox.classList.remove('hidden');
-                discordEmbedCard.innerHTML = `
-                    <div class="font-bold text-white text-sm">🎵 Nowa propozycja utworu: ${escapeHtml(artist)} - ${escapeHtml(title)}</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                        <div><span class="text-slate-400 block text-[10px]">Wykonawca</span><strong>${escapeHtml(artist)}</strong></div>
-                        <div><span class="text-slate-400 block text-[10px]">Tytuł utworu</span><strong>${escapeHtml(title)}</strong></div>
-                        <div><span class="text-slate-400 block text-[10px]">Docelowa playlista</span><strong class="text-neonCyan">${escapeHtml(playlist)}</strong></div>
-                        <div><span class="text-slate-400 block text-[10px]">Zgłaszający</span><span>${escapeHtml(nick || 'Anonimowy gracz')}</span></div>
-                        <div class="col-span-2"><span class="text-slate-400 block text-[10px]">Szybka moderacja</span>
-                            <a href="${deezerSearchUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">🔎 Szukaj utworu w Deezer</a>
+                    const embedFields = [
+                        { name: "Typ zgłoszenia", value: "Playlista Deezer (wiele utworów)", inline: true },
+                        { name: "Docelowa playlista w grze", value: `**${playlist}**`, inline: true },
+                        { name: "Zgłaszający", value: nick || "Anonimowy gracz", inline: true }
+                    ];
+
+                    if (trackCount) {
+                        embedFields.push({ name: "Liczba utworów", value: trackCount, inline: true });
+                    }
+
+                    embedFields.push({
+                        name: "Link do playlisty Deezer",
+                        value: `[📂 Otwórz playlistę na Deezerze](${validPlaylistUrl})`,
+                        inline: false
+                    });
+
+                    if (notes) {
+                        embedFields.push({ name: "Uwagi od gracza", value: notes, inline: false });
+                    }
+
+                    discordPayload = {
+                        username: "PONUTCE • Propozycje",
+                        embeds: [
+                            {
+                                title: `📚 Nowa playlista z Deezera: ${playlistName}`,
+                                color: playlistColors[playlist] || 0x2ed1ff,
+                                fields: embedFields,
+                                footer: { text: "PONUTCE Web • Zweryfikuj playlistę i utwory przed importem" },
+                                timestamp: new Date().toISOString()
+                            }
+                        ]
+                    };
+
+                    discordEmbedPreviewBox.classList.remove('hidden');
+                    discordEmbedCard.className = 'border-l-4 border-[#2ed1ff] bg-[#2b2d31] rounded-r-lg p-3.5 space-y-2 text-slate-200';
+                    discordEmbedCard.innerHTML = `
+                        <div class="font-bold text-white text-sm">📚 Nowa playlista z Deezera: ${escapeHtml(playlistName)}</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                            <div><span class="text-slate-400 block text-[10px]">Typ zgłoszenia</span><strong class="text-neonCyan">Playlista Deezer</strong></div>
+                            <div><span class="text-slate-400 block text-[10px]">Docelowa playlista</span><strong>${escapeHtml(playlist)}</strong></div>
+                            <div><span class="text-slate-400 block text-[10px]">Zgłaszający</span><span>${escapeHtml(nick || 'Anonimowy gracz')}</span></div>
+                            ${trackCount ? `<div><span class="text-slate-400 block text-[10px]">Liczba utworów</span><span>${escapeHtml(trackCount)}</span></div>` : ''}
+                            <div class="col-span-2 sm:col-span-3"><span class="text-slate-400 block text-[10px]">Link do playlisty</span>
+                                <a href="${escapeHtml(validPlaylistUrl)}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline break-all">📂 ${escapeHtml(validPlaylistUrl)}</a>
+                            </div>
+                            ${notes ? `<div class="col-span-2 sm:col-span-3"><span class="text-slate-400 block text-[10px]">Uwagi od gracza</span><span class="text-slate-300">${escapeHtml(notes)}</span></div>` : ''}
                         </div>
-                    </div>
-                `;
+                    `;
+                } else {
+                    const artist = document.getElementById('artistInput').value.trim();
+                    const title = document.getElementById('titleInput').value.trim();
+                    const rawDeezerLink = document.getElementById('deezerLinkInput').value.trim();
+                    const deezerLink = rawDeezerLink ? normalizeUrlProtocol(rawDeezerLink) : '';
+
+                    if (!artist || !title) {
+                        showFormStatus('error', 'Uzupełnij oba wymagane pola: <strong>Wykonawca</strong> oraz <strong>Tytuł utworu</strong>.');
+                        return;
+                    }
+
+                    const deezerSearchUrl = `https://www.deezer.com/search/${encodeURIComponent(artist + ' ' + title)}`;
+
+                    discordPayload = {
+                        username: "PONUTCE • Propozycje",
+                        embeds: [
+                            {
+                                title: `🎵 Nowa propozycja utworu: ${artist} - ${title}`,
+                                color: playlistColors[playlist] || 0x7d5cff,
+                                fields: [
+                                    { name: "Wykonawca", value: artist, inline: true },
+                                    { name: "Tytuł utworu", value: title, inline: true },
+                                    { name: "Docelowa playlista", value: `**${playlist}**`, inline: true },
+                                    { name: "Zgłaszający", value: nick || "Anonimowy gracz", inline: true },
+                                    {
+                                        name: "Link do Deezera (od gracza)",
+                                        value: deezerLink ? `[Otwórz podany link](${deezerLink})` : "_Nie podano_",
+                                        inline: true
+                                    },
+                                    {
+                                        name: "Szybka moderacja",
+                                        value: `[🔎 Szukaj utworu w Deezer](${deezerSearchUrl})`,
+                                        inline: false
+                                    }
+                                ],
+                                footer: { text: "PONUTCE Web • Zweryfikuj gatunek przed dodaniem do playlisty" },
+                                timestamp: new Date().toISOString()
+                            }
+                        ]
+                    };
+
+                    discordEmbedPreviewBox.classList.remove('hidden');
+                    discordEmbedCard.className = 'border-l-4 border-[#7d5cff] bg-[#2b2d31] rounded-r-lg p-3.5 space-y-2 text-slate-200';
+                    discordEmbedCard.innerHTML = `
+                        <div class="font-bold text-white text-sm">🎵 Nowa propozycja utworu: ${escapeHtml(artist)} - ${escapeHtml(title)}</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                            <div><span class="text-slate-400 block text-[10px]">Wykonawca</span><strong>${escapeHtml(artist)}</strong></div>
+                            <div><span class="text-slate-400 block text-[10px]">Tytuł utworu</span><strong>${escapeHtml(title)}</strong></div>
+                            <div><span class="text-slate-400 block text-[10px]">Docelowa playlista</span><strong class="text-neonCyan">${escapeHtml(playlist)}</strong></div>
+                            <div><span class="text-slate-400 block text-[10px]">Zgłaszający</span><span>${escapeHtml(nick || 'Anonimowy gracz')}</span></div>
+                            <div class="col-span-2"><span class="text-slate-400 block text-[10px]">Szybka moderacja</span>
+                                <a href="${deezerSearchUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">🔎 Szukaj utworu w Deezer</a>
+                            </div>
+                        </div>
+                    `;
+                }
 
                 if (!DISCORD_WEBHOOK_URL || DISCORD_WEBHOOK_URL === "TUTAJ_WKLEJ_SWOJ_DISCORD_WEBHOOK_URL") {
                     lastSubmissionTimestamp = now;
@@ -2377,7 +2608,10 @@
                         lastSubmissionTimestamp = Date.now();
                         embedPreviewBadge.textContent = "Wysłano na Discorda ✓";
                         embedPreviewBadge.className = "px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold";
-                        showFormStatus('success', '<strong>Dziękujemy!</strong> Twoja propozycja została wysłana na serwer Discord do weryfikacji.');
+                        const successMsg = currentSuggestionMode === 'playlist'
+                            ? '<strong>Dziękujemy!</strong> Twoja playlista z Deezera została wysłana na serwer Discord do weryfikacji.'
+                            : '<strong>Dziękujemy!</strong> Twoja propozycja została wysłana na serwer Discord do weryfikacji.';
+                        showFormStatus('success', successMsg);
                         suggestionForm.reset();
                     } else {
                         throw new Error(`HTTP ${response.status}`);
